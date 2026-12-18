@@ -8,33 +8,52 @@ import {profiles} from '../core/profiles/index.js';
 import {messageFor} from '../core/messages.js';
 import {settingsHTML,bindSettings} from './view/settings.js';
 import {setupTimeline} from './view/timeline.js';
+import {speakAlert,stopSpeech} from './audio/speech.js';
 
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const clock=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 const prefs={sound:true,vibrate:true,delayAlerts:false,hi:false,awake:false,language:'en-IN',
-  sleep:false,profile:'railway',target:''};
+  sleep:false,accessible:false,spoken:false,profile:'railway',target:''};
 const modal=$('modal');
-const show=(title,html)=>{
+const show=(title,html,urgent=false,lang='en')=>{
+  stopSpeech();
+  modal.setAttribute('role',urgent?'alertdialog':'dialog');
+  modal.setAttribute('aria-describedby',urgent?'instruction':'');
+  modal.classList.toggle('urgent',urgent);
+  $('heading').lang=lang;
   $('heading').textContent=title;
   $('content').innerHTML=html;
   if(!modal.open)modal.showModal();
-  $('close').focus();
+  (urgent?$('heading'):$('close')).focus();
 };
 const dismiss=()=>modal.close();
 $('close').onclick=dismiss;
-modal.onclose=()=>navigator.vibrate?.(0);
+modal.onclose=()=>{
+  if(modal.open)return;
+  stopSpeech();
+  navigator.vibrate?.(0);
+};
 function showEvent(item,urgent=false){
   const [,title,detail]=describe(item,prefs.hi);
+  const lang=prefs.hi?'hi':'en';
+  const message=messageFor(item,prefs.hi,prefs.accessible);
   const label=item.event.kind==='emergency'?'Safety notice':item.profile==='railway'?
     'Train '+(item.event.train||'unknown'):profiles[item.profile].label+' · Experimental';
   show((item.source==='Demo'?'Demo · ':item.source==='Text'?'Text test · ':'')+title,
-    '<h3 class="big">'+safe(messageFor(item,prefs.hi))+'</h3><p>'+safe(detail)+' · '+safe(label)+' · '+safe(item.time)+' · '+safe(item.urgency)+' · '+safe(item.tier)+' confidence'+
-    '</p><blockquote dir="auto">'+safe(item.text)+'</blockquote><p><strong>AWS Cedar · '+(item.allow?'Allow':'Deny')+
-    '</strong> — '+safe(item.reason)+'</p><button id="ack" class="primary">'+(urgent?'Got it':'Close')+'</button>');
+    '<h3 class="big" id="instruction" lang="'+lang+'">'+safe(message)+'</h3><p role="status" id="speechStatus" lang="'+lang+'" hidden></p>'+
+    '<p><span lang="'+lang+'">'+safe(detail)+'</span> · '+safe(label)+' · '+safe(item.time)+' · '+safe(item.urgency)+' · '+safe(item.tier)+' confidence'+
+    '</p><blockquote dir="auto" lang="'+(/[ऀ-ॿ]/.test(item.text)?'hi':'en')+'">'+safe(item.text)+'</blockquote><p><strong>AWS Cedar · '+(item.allow?'Allow':'Deny')+
+    '</strong> — '+safe(item.reason)+'</p><button id="ack" class="primary" lang="'+lang+'">'+
+    (prefs.hi?(urgent?'समझ गया':'बंद करें'):(urgent?'Got it':'Close'))+'</button>',urgent,lang);
   $('ack').onclick=dismiss;
-  $('ack').focus();
-  if(urgent)notify(prefs,item.urgency);
+  if(urgent && item.allow){
+    notify(prefs,item.urgency);
+    if(prefs.spoken)speakAlert(message,prefs.hi,warning=>{
+      $('speechStatus').hidden=false;
+      $('speechStatus').textContent=warning;
+    });
+  }
 }
 function list(id,items){
   const list=$(id);
@@ -47,6 +66,7 @@ function list(id,items){
     const [symbol,title,detail]=describe(item,prefs.hi);
     const button=document.createElement('button');
     button.className='event';
+    button.lang=prefs.hi?'hi':'en';
     const color=!item.applies?'quiet':item.event.kind==='platform'?'platform':'';
     button.innerHTML='<span class="badge '+color+'">'+icon(symbol)+'</span><span class="copy"><b>'+safe(title)+'</b><small>'+safe(detail)+(id==='records'?' · '+safe(item.source)+' · '+Math.round(item.confidence*100)+'% confidence · '+(item.allow?'Allow':'Deny'):'')+'</small></span><time>'+safe(item.time)+'</time>';
     button.onclick=()=>showEvent(item);
@@ -115,6 +135,7 @@ export function mount(engine,policy,license){
     $('start').disabled=false;
     $('start').innerHTML=running?icon('stop')+(simulated?'Stop demo':'Stop listening'):simulated?icon('play')+'Start demo':icon('mic')+'Start listening';
     document.body.classList.toggle('running',running);
+    document.body.classList.toggle('accessible',prefs.accessible);
     document.body.classList.toggle('sleeping',running && !simulated && prefs.sleep);
   }
   function idle(message){
@@ -194,7 +215,10 @@ export function mount(engine,policy,license){
     $('log').hidden=!history;$('monitor').hidden=history;
     $('home').classList.toggle('selected',!history);
     $('history').classList.toggle('selected',history);
+    $('home').setAttribute('aria-current',history?'false':'page');
+    $('history').setAttribute('aria-current',history?'page':'false');
     if(history){filter='everything';render();}
+    (history?$('historyTitle'):$('listenerTitle')).focus();
     window.scrollTo(0,0);
   }
   $('home').onclick=$('back').onclick=()=>navigate(false);

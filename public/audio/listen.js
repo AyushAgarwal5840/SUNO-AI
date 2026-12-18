@@ -54,10 +54,10 @@ export function enableTone(){
     ctx.resume().catch(()=>{});
   }catch{} // Visual alerts remain available.
 }
-export function notify({sound,vibrate,sleep},urgency){
+export function notify({sound,vibrate,sleep,accessible},urgency){
   const strong=sleep && (urgency==='critical'||urgency==='emergency');
   if(sleep && !strong)return;
-  if(strong||vibrate)navigator.vibrate?.(strong?[700,150,700,150,900]:[300,100,300,100,450]);
+  if(strong||vibrate)navigator.vibrate?.(strong||accessible?[700,150,700,150,900]:[300,100,300,100,450]);
   if((strong||sound) && ctx){
     const notes=[[0,659],[.2,880],[.55,659],[.75,988]];
     if(strong)notes.push([1.3,659],[1.55,880],[1.85,988],[2.15,988]);

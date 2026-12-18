@@ -151,3 +151,39 @@ blockquote{margin:15px 0;background:var(--cream);padding:16px;border-radius:12px
 }
 @media(max-width:380px){.switch button{padding:7px}.stats s{display:none}.card{padding:14px}.stats>div{border:none}.event{gap:8px}h2{font-size:16px}.event .badge{width:36px;height:36px}.brand{font-size:17px}nav{gap:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#voiceWarning,#speechStatus{color:#792500;font-weight:650}
+body.accessible{--ink:#101010;--sub:#343434;--accent:#822900;--line:#848484;--cream:#fff}
+.accessible :is(p,small,label,input,select,textarea,.event b,.event small,#suggestions button,#journeyFacts dt,.primary,.subtle){font-size:18px;line-height:1.5}
+.accessible :is(button,summary){min-height:44px}
+.accessible :is(h2,h3){font-size:25px;letter-spacing:normal}
+.accessible :is(.row,.filters,.stats){flex-wrap:wrap}
+.accessible .filters{max-width:100%}
+.accessible .event{flex-wrap:wrap}
+.accessible .event .copy{min-width:55%}
+.accessible .switch button{font-size:16px}
+.accessible .ticket{background:#fff4dc;border-color:#744907}
+.accessible .ticketBody{max-width:100%}
+.accessible .stats{gap:15px;margin-top:20px;font-size:17px}
+.accessible .stats>div{padding:0;border:0}
+.accessible #delay,.accessible .stats strong{font-size:21px;white-space:normal;flex-wrap:wrap}
+.accessible :focus-visible{outline:3px solid #0053b5;outline-offset:2px}
+.accessible dialog{width:min(560px,94%);padding:20px;max-height:92dvh}
+.accessible dialog>.row{flex-wrap:nowrap;align-items:flex-start}
+.accessible dialog .round{width:44px}
+.accessible dialog.urgent{background:#101010;color:white;border:5px solid #ffcf45}
+.accessible .urgent :is(p,strong,blockquote,#speechStatus){color:white;background:#101010}
+.accessible .urgent .primary{color:#101010;background:#ffcf45;font-weight:750}
+.accessible .urgent .round{color:#101010}
+.accessible .urgent :focus-visible{outline-color:#74eaff}
+.accessible .big{font-size:clamp(36px,6vw,48px);letter-spacing:normal}
+.accessible .urgent .big{color:#ffdc69}
+.accessible blockquote{font-size:20px;padding:8px;margin:12px 0}
+.accessible #heading{overflow-wrap:anywhere;min-width:0}
+@media(max-width:580px){
+  .accessible #edit{position:static;margin:0 18px 16px}
+  .accessible :is(.pair,#assistant form){grid-template-columns:1fr}
+  .accessible .card{padding:16px}
+  .accessible .switch{flex-wrap:wrap}
+  .accessible #journeyFacts{gap:12px}
+  .accessible .switch button{padding:6px}
+}

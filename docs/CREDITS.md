@@ -1,5 +1,7 @@
 # Credits
 
+- OpenAI Codex assisted with Phase 4 accessibility controls, English and Hindi phrase handling, synthetic test cases and documentation. Optional spoken instructions use the browser’s speech synthesis API with voices marked local. No speech model, audio recording, external translation service or dependency was added.
+
 - OpenAI Codex assisted with the Phase 3 journey timeline, question matching, demo timestamps, tests and documentation. Ask SUNO uses local rules over the trip history. It does not use a language model or external question service.
 
 - OpenAI Codex assisted with Phase 2 train matching, bilingual instructions, experimental keyword configurations, sleep mode, policy, tests and documentation. The example phrases are synthetic. No additional dependencies, recordings or translation services were introduced.

@@ -37,6 +37,14 @@ For the no-server demo, run `npm run build` and open `dist/index.html`. The stan
 - **Experimental profiles** are available under Settings. Enter a phrase, save and choose **Test with text**. For Airport, try “AI 101” with “AI 101 boarding at gate 3”. Hospital, Campus and Queue also require a listed trigger word or phrase. Custom matches just the chosen phrase. Keyword hits are important and can interrupt when awake, independently of railway delay settings. These are literal phrase checks and can match unrelated or negated speech. They do not validate flights, medical calls or queue positions.
 - Changing the profile or phrase clears experimental history. Switching back to Railway restores the live trip. Demo always uses the sample railway trip. All profiles use the same limited set of emergency instructions.
 
+### Accessibility and spoken alerts
+
+In **Settings**, enable **Accessibility mode** for larger text, shorter instructions, high-contrast alert dialogs and a longer vibration pattern when vibration is enabled. Sleep mode still overrides app mutes for critical and emergency alerts. Use Tab and Shift+Tab to move through controls, Enter to activate buttons and Escape to close a dialog. Urgent alerts focus their heading and expose the instruction as the dialog description. Filtered transcripts stay available in History without announcing each one to screen readers.
+
+**Read alerts aloud** is separate from the chime and off by default. Only a Cedar-approved interruption, including an allowed demo or text test, can start speech. Opening a history record does not replay it. Closing the dialog stops speech. SUNO selects a browser voice marked local for English or Hindi according to the summary setting. If none matches, a warning appears and the written alert stays available. SUNO does not select a remote voice. Microphone recognition can still use a remote provider and may hear the spoken alert. Device support varies.
+
+Try “Train 12952 instead of platform 5, use platform 11” or “गाड़ी १२९५२ प्लेटफॉर्म पाँच के स्थान पर प्लेटफॉर्म बारह” in **Test with text**. Try “Train 12952 platform 7A” to see an unsupported platform stay quiet. The [noisy transcript tests](tests/noisy.test.js) report missed alerts, wrong alerts and incorrect updates separately across 40 synthetic examples. These are text tests, so the results do not measure real microphone accuracy.
+
 ### Try the new decisions
 
 In **Test with text**, try “Please evacuate the station immediately!” or “कृपया स्टेशन तुरंत खाली करें।” for an emergency, then “Train 12952 will now depart at 18:05” for a quiet departure update. Enable delay and departure alerts in Settings and repeat the time test. Text tests use full confidence and do not enter session history.
@@ -60,6 +68,6 @@ Speech recognition is the AI component. Extraction is a constrained grammar, so 
 - [Work in parallel and preserve history](CONTRIBUTING.md)
 - [Winter Hacks rules, demo plan and draft writeup](docs/WINTER-HACKS.md)
 - [Credits and licences](docs/CREDITS.md)
-- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with planning, decision logic, policy, profiles, timeline, assistant, UI, tests and documentation through Phase 3.
+- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with planning, decision logic, policy, profiles, timeline, assistant, language coverage, accessibility, tests and documentation through Phase 4.
 
 This is a local project. No cloud deployment, registration, publication or submission is automated.

@@ -10,7 +10,7 @@
 <body>
 <header><div class="wrap bar">
 <div class="brand"><svg viewBox="0 0 42 40" aria-hidden="true"><path d="M4 17v7m8-15v22m9-28v34m9-26v18m8-13v8"/></svg>SUNO <span>AI</span></div>
-<nav><button id="home" class="selected"><i data-icon="audio"></i>Monitor</button><button id="history"><i data-icon="history"></i>History</button></nav>
+<nav aria-label="Main"><button id="home" class="selected" aria-current="page"><i data-icon="audio"></i>Monitor</button><button id="history"><i data-icon="history"></i>History</button></nav>
 <div class="tools"><button id="help" title="How it works"><i data-icon="help"></i><span>How it works</span></button><button id="settings" class="round" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button></div>
 </div></header>
 <main class="wrap">
@@ -35,7 +35,7 @@
 </article>
 <div class="panels">
 <section class="card listen">
-<div class="row"><h2 id="listenerTitle">Station listener</h2>
+<div class="row"><h2 id="listenerTitle" tabindex="-1">Station listener</h2>
 <div class="switch"><button id="demo" aria-pressed="true">Demo</button><button id="live" aria-pressed="false">Live mic</button></div></div>
 <div class="visual" aria-hidden="true"><div id="waves"></div><div class="mic"><i data-icon="mic"></i></div></div>
 <h3 id="status" aria-live="polite">Ready to listen</h3>
@@ -46,13 +46,13 @@
 </section>
 <section class="card recents">
 <div class="row"><h2>Recent announcements</h2><button id="all">View all <i data-icon="right"></i></button></div>
-<div id="events" aria-live="polite"></div>
+<div id="events"></div>
 <div class="footnote"><i data-icon="shield"></i><span id="engine">Starting AWS Cedar…</span></div>
 </section>
 </div>
 </section>
 <section id="log" hidden>
-<div class="row"><h2 id="historyTitle">Journey timeline</h2><button id="back"><i data-icon="left"></i>Monitor</button></div>
+<div class="row"><h2 id="historyTitle" tabindex="-1">Journey timeline</h2><button id="back"><i data-icon="left"></i>Monitor</button></div>
 <p id="scope"></p>
 <div id="journey">
 <dl id="journeyFacts" class="card"></dl>
@@ -77,7 +77,7 @@
 </section>
 <footer><span>Never miss an announcement meant for you.</span><span id="notice">Simulated journey · No live railway data</span></footer>
 </main>
-<dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button aria-label="Close" class="round" id="close"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
+<dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading" tabindex="-1"></h2><button aria-label="Close" class="round" id="close"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
 <noscript>Enable JavaScript to run the station listener.</noscript>
 <script type="module">/* BOOT */</script>
 </body></html>
