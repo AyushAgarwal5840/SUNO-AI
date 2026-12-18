@@ -1,8 +1,8 @@
 # SUNO AI implementation plan
 
-Phase 0 records the baseline at `792a295` and the 18 refinements supplied in chat. The checkout did not include `docs/REFINEMENTS.md`. The work below is planned unless explicitly described as present.
+Phase 0 recorded the baseline at `792a295` and the 18 refinements supplied in chat. The inventory and phase descriptions below preserve that original plan. See the [delivery checklist](REFINEMENTS.md) for final behavior, limitations and verification.
 
-## Current architecture
+## Architecture at the start of Phase 0
 
 - Node 22+ runs the server, build and Node test runner. The browser uses vanilla ES modules. The sole dependency is `@cedar-policy/cedar-wasm` 4.16.0.
 - `public/audio/listen.js` passes final speech results to `onText(text, confidence)`. It handles wake lock, chime and vibration. Recognition can use a remote browser service. Hiding the page stops listening. The demo uses synthetic text from `core/scenario.js`.
@@ -11,7 +11,7 @@ Phase 0 records the baseline at `792a295` and the 18 refinements supplied in cha
 - `public/app.js` owns separate demo and live trips, each with up to 60 in-memory records. Confidence outside 0.72–1 suppresses changes and alerts, but the transcript can still appear in history. Text tests leave both sessions untouched. `public/view/` supplies summaries, icons and styles.
 - `server.js` serves the page on loopback, building it on each page request. `scripts/build.js` follows relative static imports and embeds modules, CSS, artwork, policy, licence and WASM in one HTML file. There is no application data service, account, database, analytics or raw audio storage.
 
-## Feature inventory
+## Original feature inventory
 
 **Exists** means the requested scope works today. **Partial** means some behavior works. **Missing** means the user-facing capability is absent.
 

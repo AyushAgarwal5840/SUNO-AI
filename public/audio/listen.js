@@ -33,6 +33,8 @@ export function listen(language,onText,onStop){
     for(let i=resultIndex;!stopped && i<results.length;i++){
       if(!results[i].isFinal)continue;
       const {transcript,confidence}=results[i][0];
+      // Missing microphone scores must never inherit the text demo's default.
+      if(!Number.isFinite(confidence))continue;
       onText(transcript.trim(),confidence);
     }
   };

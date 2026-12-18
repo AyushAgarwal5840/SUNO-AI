@@ -4,6 +4,8 @@
 
 A foreground rail announcement listener for passengers waiting through winter fog. Built for [WeMakeDevs Winter Hacks 2026](https://www.wemakedevs.org/aws/winter).
 
+The [18-feature checklist](docs/REFINEMENTS.md) lists current behavior, prototype limits and device checks. Keep the app visible while listening. Confirm changes with railway staff.
+
 ## Try it in under a minute
 
 1. Use Node.js 22 or newer. From the repository root run the commands below. No AWS credentials are needed.
@@ -18,14 +20,14 @@ npm start
 3. **Test with text** evaluates your own sentence without changing the active trip. Try “Train one two nine five two is now boarding on platform twelve.”
 4. **Edit trip** to set your own train, then choose **Live mic** and **Start listening**. Set input language in Settings. Approve microphone access only where permitted. Keep the tab visible. You can request a screen wake lock when starting the microphone.
 
-For the no-server demo, run `npm run build` and open `dist/index.html`. The standalone page embeds its image, app code, Cedar WebAssembly engine and policy. Use localhost or HTTPS for microphone testing. Run `npm run demo` for a terminal trace. Set PORT if 4173 is in use.
+For the no-server demo, run `npm run build` and open `dist/index.html`. The standalone page embeds its image, app code, Cedar WebAssembly engine and policy. Use localhost or HTTPS for microphone testing. Run `npm run demo` for a terminal trace with the browser’s default delay setting. The initial history is printed separately from the three replay decisions. Set PORT if 4173 is in use.
 
 ## How the alert works
 
 1. The browser speech recognizer supplies final transcripts. Demo mode replays synthetic text and never starts the microphone.
 2. The parser recognizes selected English and Hindi railway phrases for one train. A small set of direct safety instructions can qualify without a train number. It cannot recognize every emergency.
 3. **AWS Cedar** evaluates the [interruption policy](aws/interrupt.cedar) locally. Only an allow decision triggers an interruption. Emergency instructions bypass trip matching and delay preferences. Platform changes, boarding and cancellations are critical. Delay and departure updates are important and update the screen silently unless enabled in Settings. Informational and irrelevant decisions stay quiet. Sleep mode overrides the app’s sound and vibration preferences for critical and emergency alerts.
-4. Speech confidence of 0.72–1 qualifies for normal processing. From 0.50 to below 0.72, relevant updates appear as unconfirmed without changing the trip or interrupting. Lower or invalid scores are ignored. Confidence comes from the browser and does not guarantee accuracy.
+4. Speech confidence of 0.72–1 qualifies for normal processing. From 0.50 to below 0.72, relevant updates appear as unconfirmed without changing the trip or interrupting. Lower, missing or invalid microphone scores are ignored. Confidence comes from the browser and does not guarantee accuracy.
 5. Unchanged trip facts stay quiet. Within the last 60 records, matching safety instructions repeated within 60 seconds stay quiet even with changes in punctuation or courtesy words. A changed fact takes precedence over similarity.
 6. Each history holds up to 60 records in tab memory. A separate trip change log keeps source text, time, confidence and old and new values for confirmed changes. A new live trip replaces its log. Replaying resets the demo. Refreshing clears both.
 
@@ -90,6 +92,7 @@ Speech recognition is the AI component. Extraction is a constrained grammar, so 
 - [Work in parallel and preserve history](CONTRIBUTING.md)
 - [Winter Hacks rules, demo plan and draft writeup](docs/WINTER-HACKS.md)
 - [Credits and licences](docs/CREDITS.md)
-- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with planning, decision logic, policy, profiles, timeline, assistant, language coverage, accessibility, privacy, reconnect handling, local sharing, tests and documentation through Phase 6.
+- [Implementation plan](docs/IMPLEMENTATION_PLAN.md) records the original baseline and phase assignments.
+- OpenAI Codex assisted with planning, programming, policy, interface design, tests, documentation and final verification. OpenAI image generation produced the station artwork.
 
 This is a local project. No cloud deployment, registration, publication or submission is automated.
