@@ -1,0 +1,200 @@
+import {icon,draw} from './view/icons.js';
+import {describe} from './view/summary.js';
+import {listen,enableTone,notify,supported} from './audio/listen.js';
+import {sample,earlier,scenario} from '../core/scenario.js';
+import {expected,decide,duration} from '../core/monitor.js';
+
+const $=id=>document.getElementById(id);
+const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const clock=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const prefs={sound:true,vibrate:true,delayAlerts:true,hi:false,language:'en-IN'};
+const modal=$('modal');
+const show=(title,html)=>{
+  $('heading').textContent=title;
+  $('content').innerHTML=html;
+  if(!modal.open)modal.showModal();
+  $('close').focus();
+};
+const dismiss=()=>modal.close();
+$('close').onclick=dismiss;
+modal.onclose=()=>navigator.vibrate?.(0);
+function showEvent(item,urgent=false){
+  const [,title,detail]=describe(item,prefs.hi);
+  show((item.source==='Demo'?'Demo · ':item.source==='Text'?'Text test · ':'')+title,
+    '<h3 class="big">'+safe(detail)+'</h3><p>Train '+safe(item.event.train||'unknown')+' · '+item.time+
+    '</p><blockquote dir="auto">'+safe(item.text)+'</blockquote><p><strong>AWS Cedar · '+(item.allow?'Allow':'Deny')+
+    '</strong> — '+safe(item.reason)+'</p><p>Check the station board or ask railway staff before moving.</p><button id="ack" class="primary">'+(urgent?'Got it':'Close')+'</button>');
+  $('ack').onclick=dismiss;
+  $('ack').focus();
+  if(urgent)notify(prefs);
+}
+function list(id,items){
+  const list=$(id);
+  list.replaceChildren();
+  if(!items.length){
+    list.innerHTML='<p class="empty">No announcements here yet.</p>';
+    return;
+  }
+  for(const item of items){
+    const [symbol,title,detail]=describe(item,prefs.hi);
+    const button=document.createElement('button');
+    button.className='event';
+    const color=!item.applies?'quiet':item.event.kind==='platform'?'platform':'';
+    button.innerHTML='<span class="badge '+color+'">'+icon(symbol)+'</span><span class="copy"><b>'+safe(title)+'</b><small>'+safe(detail)+(id==='records'?' · '+item.source+' · '+(item.allow?'Allow':'Deny'):'')+'</small></span><time>'+item.time+'</time>';
+    button.onclick=()=>showEvent(item);
+    list.append(button);
+  }
+}
+
+export function mount(engine,policy,license){
+  draw();
+  const demo={trip:{...sample},items:[]}, live={trip:{...sample,platform:5},items:[]};
+  let session=demo,running=false,filter='everything',cancel=null,step=0;
+  function record(text,source,confidence=1,time=clock()){
+    const result=decide(engine,policy,session.trip,text,{confidence,delayAlerts:prefs.delayAlerts});
+    session.trip=result.next;
+    const item={...result,text,source,time};
+    session.items.unshift(item);
+    session.items.length=Math.min(session.items.length,60);
+    return item;
+  }
+  function seed(){
+    demo.trip={...sample};
+    demo.items=[];
+    earlier.forEach(([time,text])=>record(text,'Demo',1,time));
+  }
+  function render(){
+    const t=session.trip, simulated=session===demo;
+    for(const key of ['train','name','from','to'])$(key).textContent=t[key];
+    $('platform').textContent=t.platform?String(t.platform).padStart(2,'0'):'—';
+    $('departure').textContent=t.cancelled?'—':expected(t);
+    $('oldTime').textContent=t.minutes&&!t.cancelled?t.scheduled:'';
+    $('delay').innerHTML=t.cancelled?'Cancelled':t.boarding?'Boarding':t.minutes?icon(t.fog?'fog':'clock')+duration(t.minutes)+' late':'Watching';
+    $('demoBadge').hidden=!simulated;
+    $('notice').textContent=simulated?'Simulated journey · No live railway data':'Verify updates with station staff';
+    $('scope').textContent=(simulated?'Demo trip':'Your trip')+' · Train '+t.train+' · Last 60 announcements in this session';
+    $('demo').setAttribute('aria-pressed',simulated);
+    $('live').setAttribute('aria-pressed',!simulated);
+    for(const key of ['everything','matches','ignored'])$(key).setAttribute('aria-pressed',key===filter);
+    list('events',session.items.slice(0,3));
+    list('records',session.items.filter(i=>filter==='everything'||(filter==='matches'?i.applies:!i.applies)));
+    $('engine').textContent='Filtered on this device with AWS Cedar';
+    $('start').disabled=false;
+    $('start').innerHTML=running?icon('stop')+(simulated?'Stop demo':'Stop listening'):simulated?icon('play')+'Start demo':icon('mic')+'Start listening';
+    document.body.classList.toggle('running',running);
+  }
+  function idle(message){
+    running=false;cancel=null;
+    $('status').textContent='Ready to listen';
+    $('sub').textContent=message||(session===demo?'Try a simulated station announcement.':'Keep this page open while listening.');
+    render();
+  }
+  function stop(){
+    cancel?.();
+    idle();
+  }
+  function select(next){
+    stop();session=next;filter='everything';idle();
+  }
+  function receive(text,source,confidence){
+    let item;
+    try{item=record(text,source,confidence);}
+    catch(err){stop();$('sub').textContent=err.message;return;}
+    render();
+    $('sub').textContent=item.reason+' · '+text;
+    if(item.allow||source==='Text')showEvent(item,item.allow);
+    return item;
+  }
+  function play(){
+    enableTone();seed();step=0;running=true;
+    $('status').textContent='Listening to the demo…';
+    $('sub').textContent='Checking train 12952 against station updates.';
+    render();
+    const tick=()=>{
+      const item=receive(scenario[step++],'Demo',1,'16:3'+(2+step));
+      if(!item)return;
+      if(step===scenario.length){
+        idle('Demo complete · Platform changed from 5 to 12.');
+        return;
+      }
+      schedule(2700);
+    };
+    function schedule(ms){const handle=setTimeout(tick,ms);cancel=()=>clearTimeout(handle);}
+    schedule(900);
+  }
+  function begin(){
+    if(!supported){idle('Speech recognition unavailable here. Try Chrome or test with text.');return;}
+    show('Start live listening?', '<p>Listening for train <strong>'+session.trip.train+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. SUNO keeps up to 60 transcripts in this tab’s memory. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with station staff.</p><button id="go" class="primary">Enable microphone</button>');
+    $('go').onclick=()=>{
+      dismiss();enableTone();
+      try{
+        cancel=listen(prefs.language,(raw,c)=>receive(raw,'Mic',c),idle);
+        running=true;
+        $('status').textContent='Listening for '+session.trip.train;
+        $('sub').textContent='Keep this tab open and your screen unlocked.';
+        render();
+      }catch{idle('Microphone unavailable. Check permission or try text.');}
+    };
+  }
+  $('start').onclick=()=>running?stop():session===demo?play():begin();
+  $('live').onclick=()=>select(live);
+  $('demo').onclick=()=>select(demo);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && running && session===live){
+      stop();idle('Stopped when the page was hidden. Start listening again.');
+    }
+  });
+  function navigate(history){
+    $('log').hidden=!history;$('monitor').hidden=history;
+    $('home').classList.toggle('selected',!history);
+    $('history').classList.toggle('selected',history);
+    if(history){filter='everything';render();}
+    window.scrollTo(0,0);
+  }
+  $('home').onclick=$('back').onclick=()=>navigate(false);
+  $('history').onclick=$('all').onclick=()=>navigate(true);
+  for(const name of ['everything','matches','ignored'])$(name).onclick=()=>{filter=name;render();};
+  $('test').onclick=()=>{
+    stop();
+    const trip=session.trip;
+    show('Test an announcement','<form id="check"><label>English or Hindi transcript<textarea name="text" maxlength="600" required rows="4"></textarea></label><small>Runs a separate test against train '+trip.train+'. Your journey and history stay unchanged.</small><button class="primary">Check alert</button></form>');
+    const form=$('check');
+    form.elements.text.value='Train '+trip.train+' will now depart from platform '+(trip.platform===12?7:12)+'.';
+    form.onsubmit=e=>{
+      e.preventDefault();enableTone();
+      const text=form.elements.text.value.trim();
+      const item=decide(engine,policy,trip,text,{delayAlerts:prefs.delayAlerts});
+      showEvent({...item,text,time:clock(),source:'Text'},item.allow);
+    };
+  };
+  $('edit').onclick=()=>{
+    stop();
+    const t=session.trip;
+    const field=(key,label,attrs='')=>'<label>'+label+'<input name="'+key+'" value="'+safe(t[key])+'" required maxlength="42" '+attrs+'></label>';
+    show('Edit trip','<form id="trip">'+field('train','Train number','pattern="[0-9]{5}" inputmode="numeric" title="Enter 5 digits"')+field('name','Train name')+'<div class="pair">'+field('from','From')+field('to','To')+'</div><div class="pair">'+field('platform','Platform','type="number" min="1" max="50"')+field('scheduled','Scheduled departure','type="time"')+'</div><small>Starts a new live trip in this tab. Saving replaces its session history. The demo stays separate.</small><button class="primary">Save trip</button></form>');
+    $('trip').onsubmit=e=>{
+      e.preventDefault();
+      const values=Object.fromEntries(new FormData(e.currentTarget));
+      live.trip={...values,platform:Number(values.platform)};
+      live.items=[];dismiss();select(live);
+    };
+  };
+  function help(){
+    show('How it works','<p><strong>1. Try the demo.</strong> Seven seconds of scripted transcripts show a similar train, a repeat and a Hindi platform change. Each replay resets the demo.</p><p><strong>2. Edit your trip.</strong> Check the five-digit number, then select Live mic. Use Settings for Hindi or English speech.</p><p><strong>3. Keep the page open.</strong> SUNO checks final transcripts for your train. AWS Cedar decides whether to interrupt you. Open a history row to see why.</p><p>This prototype can miss or misread speech. Always verify updates with station staff.</p><button class="primary" id="credits">Credits and software licence</button>');
+    $('credits').onclick=()=>show('Credits','<p>AWS Cedar '+safe(engine.getCedarVersion())+' · Apache 2.0 · Cedar contributors. Built with OpenAI Codex and OpenAI image generation.</p><pre style="white-space:pre-wrap">'+safe(license)+'</pre>');
+  }
+  $('help').onclick=help;
+  $('settings').onclick=()=>{
+    const tick=(key,label)=>'<label class="tick">'+label+'<input type="checkbox" name="'+key+'" '+(prefs[key]?'checked':'')+'></label>';
+    show('Settings','<form id="options"><label>Station speech<select name="language"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी (Hindi)</option></select></label>'+tick('hi','Show alert summaries in Hindi')+tick('delayAlerts','Notify me about delays')+tick('sound','Alert chime')+tick('vibrate','Vibration on supported devices')+'<small>Platform, boarding and cancellation alerts stay on. Changes apply to this tab. Saving stops active listening.</small><button class="primary">Save settings</button><button type="button" id="more">How it works</button></form>');
+    $('more').onclick=help;
+    $('options').elements.language.value=prefs.language;
+    $('options').onsubmit=e=>{
+      e.preventDefault();
+      const form=e.currentTarget.elements;
+      for(const key of Object.keys(prefs))prefs[key]=key==='language'?form[key].value:form[key].checked;
+      dismiss();stop();
+    };
+  };
+  seed();idle();
+}

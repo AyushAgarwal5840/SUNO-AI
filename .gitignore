@@ -11,3 +11,5 @@ coverage/
 *.pem
 *.key
 *.zip
+
+dist/
