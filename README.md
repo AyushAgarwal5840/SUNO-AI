@@ -36,9 +36,20 @@ Open **Privacy & connectivity** at the bottom of the page for the current browse
 - **In this tab** SUNO parses final transcripts, checks Cedar policy, builds the timeline and answers questions. Live listening drops low-confidence results. For irrelevant, unclear and repeated live results, History keeps the reason, time and decision metadata but discards the transcript. Relevant unconfirmed records can keep their text for review. Demo transcripts remain visible. There is no account, database, third-party analytics or rail status feed.
 - **Browser speech** may send microphone audio to a speech provider. SUNO stores no raw audio. The recognizer starts directly without a separate audio stream. SUNO does not apply microphone noise suppression or guarantee offline recognition. There is no audio queue or automatic microphone restart.
 - **Offline use** works for the loaded demo, text tests, trip history and assistant. Use the standalone build to open the app without the server. A connection change never replays an alert. If recognition stops, restart listening manually when ready.
-- **Sharing is off.** The app has no relay or active receiver. It queues and sends no passenger updates. The queue and reconnect logic are tested with a simulated receiver only. When enabled in tests, each queue holds up to 60 confirmed railway updates in memory, with a sequence number, train number, event type and applicable platform, delay or departure time. It excludes transcripts, audio, route names and keywords. A full queue counts dropped new updates. A retry uses the same sequence number so the receiver can deduplicate it. Disconnecting a receiver clears its queue.
+- **Sharing is off by default.** Family and crowd sharing need separate consent. Only future confirmed live railway changes, including muted delays, enter an enabled channel’s queue. Each tab holds up to 60 pending updates per channel. Reconnecting retries delivery with the same sequence numbers. A full queue counts skipped new updates. Stopping a channel clears its queue.
 
-Run `node --test tests/sync.test.js tests/privacy.test.js` to exercise offline delivery, retries, disconnection and transcript handling without microphone access or a network service.
+### Local sharing prototype
+
+Run `npm start` and open **http://127.0.0.1:4173** in two tabs on the same computer. Expand **Local sharing · Prototype** near the bottom. The prototype is unavailable in the standalone file. It does not send messages or connect to other devices.
+
+1. **Family Connect** — In the first tab, check the train number, consent and start family sharing. Copy the read-only viewing code into the second tab’s **Family dashboard** and choose **View updates**. Anyone with this code on the same server can see the train number and latest 60 updates. The dashboard polls every three seconds. Keep the code private.
+2. **Crowd comparisons** — Enable crowd sharing independently in both tabs for the same train. The relay counts the most recent report of each type per participating session received in the past five minutes. Reports are grouped by train and type only. Different stations, delayed deliveries or multiple tabs from one person can distort counts. Agreement is advisory and never changes trip state or triggers alerts.
+3. **Try without a microphone** — Use the synthetic platform buttons inside an enabled channel. Send platform 7 from one crowd tab and 12 from the other to see a conflict. Send the same platform from both for agreement. Synthetic results are separate from live data. The normal demo and text tests stay private.
+4. **Revoke** — Choose the channel’s stop-and-erase button. This removes the session and its records from the relay. Viewers lose access on their next refresh. Closing a dashboard only stops viewing. Replacing the live trip or leaving the page requests removal of both sender sessions. If removal cannot reach the server, access may remain until expiry. Revocation cannot erase copies someone already made.
+
+The server binds to loopback and accepts same-origin JSON requests. It holds random session credentials, five-digit train numbers, sequence numbers, event types, applicable platform, delay or departure, and receipt and expiry times in memory. No audio, transcripts, passenger names, route names, location, keywords or contact details are shared. Crowd results contain counts and fact labels only. Sessions expire after 30 minutes and a server restart clears all sessions. Times on the dashboard are local receipt times.
+
+Run `node --test tests/sync.test.js tests/privacy.test.js tests/relay.test.js` to exercise queueing, reconnects, privacy, consent and revocation without microphone access.
 
 ### Personalize listening
 
@@ -79,6 +90,6 @@ Speech recognition is the AI component. Extraction is a constrained grammar, so 
 - [Work in parallel and preserve history](CONTRIBUTING.md)
 - [Winter Hacks rules, demo plan and draft writeup](docs/WINTER-HACKS.md)
 - [Credits and licences](docs/CREDITS.md)
-- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with planning, decision logic, policy, profiles, timeline, assistant, language coverage, accessibility, privacy, reconnect handling, tests and documentation through Phase 5.
+- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with planning, decision logic, policy, profiles, timeline, assistant, language coverage, accessibility, privacy, reconnect handling, local sharing, tests and documentation through Phase 6.
 
 This is a local project. No cloud deployment, registration, publication or submission is automated.

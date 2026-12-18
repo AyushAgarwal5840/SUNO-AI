@@ -76,6 +76,26 @@
 <section class="card" id="transcripts"><h2>Previous announcements</h2>
 <div class="switch filters"><button id="everything" aria-pressed="true">All</button><button id="matches" aria-pressed="false">Your train</button><button id="ignored" aria-pressed="false">Filtered</button></div><div id="records"></div></section>
 </section>
+<details id="sharing" class="card">
+<summary>Local sharing · Prototype <span id="shareBadge">Off</span></summary>
+<p id="shareUnavailable">Start the local SUNO server and open its loopback address to use this prototype. Standalone sharing is unavailable.</p>
+<div id="shareControls" hidden>
+<p>Same computer only · Live railway train <strong id="shareTrain"></strong> · 30-minute sessions</p>
+<p>Only future confirmed changes are shared, including muted delays. Updates contain the train number, sequence, event type and applicable platform, delay or departure. No audio, transcript, passenger name or location. Demo and text tests stay private. Stop sharing to remove your data and clear pending updates.</p>
+<div class="panels">
+<section><h3>Family Connect</h3>
+<p>Anyone with the viewing code can read the latest 60 updates on this server. Give it only to intended viewers.</p>
+<div id="familyControls"></div></section>
+<section><h3>Crowd comparisons</h3>
+<p>Participating tabs compare the latest report of each type per session for this train, received in the last five minutes. Stations may differ. Counts never trigger alerts. Verify with staff.</p>
+<div id="crowdControls"></div><div id="comparisons"></div></section>
+</div>
+<section id="viewer"><h3>Family dashboard</h3>
+<form id="joinFamily"><label>Viewing code from another tab<input id="viewCode" autocomplete="off" required maxlength="32" pattern="[a-f0-9]{32}"></label>
+<button class="primary">View updates</button></form>
+<button id="leaveFamily" hidden>Close dashboard</button>
+<p id="viewerStatus" role="status"></p><div id="familyFeed"></div>
+</section></div></details>
 <footer><button id="privacy">Privacy &amp; connectivity</button><span id="notice">Simulated journey · No live railway data</span></footer>
 </main>
 <dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading" tabindex="-1"></h2><button aria-label="Close" class="round" id="close"><i data-icon="close"></i></button></div><div id="content"></div></dialog>

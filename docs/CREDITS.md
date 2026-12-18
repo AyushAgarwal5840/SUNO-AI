@@ -1,5 +1,7 @@
 # Credits
 
+- OpenAI Codex assisted with the Phase 6 loopback relay, separate consent controls, local family dashboard, aggregate comparisons, synthetic samples and tests. The prototype uses Node’s built-in HTTP and crypto modules and browser APIs. No external messaging provider or new dependency was added.
+
 - OpenAI Codex assisted with Phase 5 transcript minimization, privacy disclosures, connection status, the in-memory queue and simulated receiver tests. The tests use synthetic updates. No relay, external service, model or dependency was added.
 
 - OpenAI Codex assisted with Phase 4 accessibility controls, English and Hindi phrase handling, synthetic test cases and documentation. Optional spoken instructions use the browser’s speech synthesis API with voices marked local. No speech model, audio recording, external translation service or dependency was added.

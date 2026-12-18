@@ -4,9 +4,13 @@ export const emptyQueue=()=>({pending:[],lastOrder:0,overflow:0});
 export function extractUpdate(item){
   if(item.source!=='Mic' || item.profile!=='railway' || !item.applies || item.tier!=='high' || item.duplicate ||
     !Number.isSafeInteger(item.order) || item.order<1)return null;
-  const {train,kind,platform,minutes,departure}=item.event;
+  return validatedUpdate({...item.event,order:item.order});
+}
+
+export function validatedUpdate({order,train,kind,platform,minutes,departure}){
+  if(!Number.isSafeInteger(order) || order<1)return null;
   if(typeof train!=='string' || !/^\d{5}$/.test(train))return null;
-  const update={order:item.order,train,kind};
+  const update={order,train,kind};
   if(kind==='cancel' || (kind==='boarding' && platform==null))return update;
   if((kind==='platform'||kind==='boarding') && Number.isInteger(platform) && platform>=1 && platform<=50)
     return {...update,platform};

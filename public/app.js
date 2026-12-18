@@ -10,7 +10,8 @@ import {settingsHTML,bindSettings} from './view/settings.js';
 import {setupTimeline} from './view/timeline.js';
 import {speakAlert,stopSpeech} from './audio/speech.js';
 import {historyRecord} from '../core/privacy.js';
-import {createSync,watchConnection} from './sync.js';
+import {watchConnection} from './sync.js';
+import {setupSharing} from './sharing.js';
 import {privacyHTML} from './view/privacy.js';
 
 const $=id=>document.getElementById(id);
@@ -90,8 +91,7 @@ export function mount(engine,policy,license){
     profile:session===experimental?prefs.profile:'railway',target:prefs.target});
   let session=demo,running=false,filter='everything',cancel=null,step=0,releaseScreen=null;
   const renderTimeline=setupTimeline($,safe,()=>session);
-  // No receiver is connected until a sharing destination and consent exist.
-  const sync=createSync(false);
+  const sharing=setupSharing($,()=>live.trip.train);
   function showConnection(online){
     $('offline').hidden=online;
     const label=$('connection');
@@ -100,10 +100,10 @@ export function mount(engine,policy,license){
   }
   watchConnection(window,online=>{
     showConnection(online);
-    sync.setOnline(online);
+    sharing?.setOnline(online);
   });
   $('privacy').onclick=()=>{
-    show('Privacy & connectivity',privacyHTML);
+    show('Privacy & connectivity',privacyHTML(sharing?.status()??'Sharing is off.'));
     showConnection($('offline').hidden);
   };
   function record(text,source,confidence=1,time=clock()){
@@ -118,7 +118,7 @@ export function mount(engine,policy,license){
     }
     session.trip=result.next;
     const item=historyRecord({...result,text,source,time,at,confidence,order,sleepId});
-    if(session===live && source==='Mic')sync.record(item);
+    if(session===live && source==='Mic')sharing?.record(item);
     session.items.unshift(item);
     session.items.length=Math.min(session.items.length,60);
     return item;
@@ -268,8 +268,8 @@ export function mount(engine,policy,license){
     $('trip').onsubmit=e=>{
       e.preventDefault();
       const values=Object.fromEntries(new FormData(e.currentTarget));
-      sync.disconnect();
       Object.assign(live,fresh({...values,platform:Number(values.platform)}));
+      sharing?.reset();
       prefs.profile='railway';prefs.target='';experimental.items=[];
       dismiss();select(live);
     };
