@@ -1,5 +1,21 @@
 export const supported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
+// Release even if the passenger stops before the browser resolves the request.
+export function holdScreen(onStatus,provider=navigator.wakeLock){
+  let lock,ended=false;
+  const unavailable=()=>{if(!ended)onStatus('Screen lock unavailable. Keep your phone awake manually.');};
+  async function request(){
+    try{
+      lock=await provider.request('screen');
+      if(ended){await lock.release();return;}
+      lock.addEventListener('release',unavailable,{once:true});
+      onStatus('Screen stays awake while listening');
+    }catch{unavailable();}
+  }
+  request();
+  return ()=>{ended=true;lock?.release().catch(()=>{});};
+}
+
 export function listen(language,onText,onStop){
   const Recognition=window.SpeechRecognition || window.webkitSpeechRecognition;
   const recognizer=new Recognition();

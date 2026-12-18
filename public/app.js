@@ -1,13 +1,13 @@
 import {icon,draw} from './view/icons.js';
 import {describe} from './view/summary.js';
-import {listen,enableTone,notify,supported} from './audio/listen.js';
+import {listen,enableTone,notify,supported,holdScreen} from './audio/listen.js';
 import {sample,earlier,scenario} from '../core/scenario.js';
 import {expected,decide,duration} from '../core/monitor.js';
 
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const clock=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const prefs={sound:true,vibrate:true,delayAlerts:true,hi:false,language:'en-IN'};
+const prefs={sound:true,vibrate:true,delayAlerts:true,hi:false,awake:false,language:'en-IN'};
 const modal=$('modal');
 const show=(title,html)=>{
   $('heading').textContent=title;
@@ -49,7 +49,7 @@ function list(id,items){
 export function mount(engine,policy,license){
   draw();
   const demo={trip:{...sample},items:[]}, live={trip:{...sample,platform:5},items:[]};
-  let session=demo,running=false,filter='everything',cancel=null,step=0;
+  let session=demo,running=false,filter='everything',cancel=null,step=0,releaseScreen=null;
   function record(text,source,confidence=1,time=clock()){
     const result=decide(engine,policy,session.trip,text,{confidence,delayAlerts:prefs.delayAlerts});
     session.trip=result.next;
@@ -84,6 +84,8 @@ export function mount(engine,policy,license){
     document.body.classList.toggle('running',running);
   }
   function idle(message){
+    releaseScreen?.();releaseScreen=null;
+    $('awakeState').hidden=true;
     running=false;cancel=null;
     $('status').textContent='Ready to listen';
     $('sub').textContent=message||(session===demo?'Try a simulated station announcement.':'Keep this page open while listening.');
@@ -101,7 +103,7 @@ export function mount(engine,policy,license){
     try{item=record(text,source,confidence);}
     catch(err){stop();$('sub').textContent=err.message;return;}
     render();
-    $('sub').textContent=item.reason+' · '+text;
+    $('sub').textContent=item.reason+' · '+text.slice(0,240);
     if(item.allow||source==='Text')showEvent(item,item.allow);
     return item;
   }
@@ -124,12 +126,17 @@ export function mount(engine,policy,license){
   }
   function begin(){
     if(!supported){idle('Speech recognition unavailable here. Try Chrome or test with text.');return;}
-    show('Start live listening?', '<p>Listening for train <strong>'+session.trip.train+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. SUNO keeps up to 60 transcripts in this tab’s memory. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with station staff.</p><button id="go" class="primary">Enable microphone</button>');
+    show('Start live listening?', '<p>Listening for train <strong>'+session.trip.train+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. SUNO keeps up to 60 transcripts in this tab’s memory. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with station staff.</p><label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
     $('go').onclick=()=>{
+      prefs.awake=$('awake').checked;
       dismiss();enableTone();
       try{
         cancel=listen(prefs.language,(raw,c)=>receive(raw,'Mic',c),idle);
         running=true;
+        if(prefs.awake) releaseScreen=holdScreen(message=>{
+          $('awakeState').hidden=false;
+          $('awakeState').textContent=message;
+        });
         $('status').textContent='Listening for '+session.trip.train;
         $('sub').textContent='Keep this tab open and your screen unlocked.';
         render();

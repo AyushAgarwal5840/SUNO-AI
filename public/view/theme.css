@@ -64,7 +64,8 @@ h2{font-weight:650;font-size:21px;letter-spacing:-.035em}
 @keyframes pulse{to{box-shadow:0 0 0 14px #ffe7dc,0 0 0 25px #fff3eb}}
 h3{font-size:23px;line-height:1.25;letter-spacing:-.035em;font-weight:650}
 p,small{color:var(--sub);font-size:14px;line-height:1.55}
-#sub{margin:5px auto 20px;max-width:390px}
+#sub{margin:5px auto 20px;max-width:min(100%,390px);overflow-wrap:anywhere}
+#awakeState{margin:-10px auto 14px;font-size:13px;color:#745029}
 .primary{background:var(--ink);color:#fff;border-radius:14px;font-size:15px;padding:14px 22px;min-height:49px;width:100%}
 .primary:hover{color:#fff;background:#393733}
 .primary svg.play,.primary svg.stop{fill:currentColor;width:15px;stroke-width:1}
