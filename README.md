@@ -36,5 +36,6 @@ Speech recognition is the AI component. Extraction is a constrained grammar, so 
 - [Work in parallel and preserve history](CONTRIBUTING.md)
 - [Winter Hacks rules, demo plan and draft writeup](docs/WINTER-HACKS.md)
 - [Credits and licences](docs/CREDITS.md)
+- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) covers proposed work. OpenAI Codex assisted with the plan. Phase 0 changes documentation only.
 
 This is a local project. No cloud deployment, registration, publication or submission is automated.

@@ -1,5 +1,7 @@
 # Credits
 
+- The [implementation plan](IMPLEMENTATION_PLAN.md) maps the team’s 18 proposed refinements to the existing code. OpenAI Codex assisted with the review and plan. Phase 0 introduced no runtime dependencies, models or assets.
+
 - The SUNO AI concept, winter railway use case and tagline came from the project brief. The sample announcements, schedule and delay are fictional demonstration data. No railway endorsement is implied.
 - The [Cedar contributors](https://github.com/cedar-policy/cedar) provide the [Cedar WebAssembly package](https://www.npmjs.com/package/@cedar-policy/cedar-wasm), version 4.16.0, under the [Apache License 2.0](Apache-2.0.txt). The standalone build embeds the unmodified web bindings and engine. Our project-specific policy lives in aws/interrupt.cedar.
 - The browser supplies speech recognition, sound synthesis, vibration and wake lock APIs where available. The build includes no third-party speech model or recorded conversations.
