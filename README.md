@@ -41,7 +41,15 @@ For the no-server demo, run `npm run build` and open `dist/index.html`. The stan
 
 In **Test with text**, try “Please evacuate the station immediately!” or “कृपया स्टेशन तुरंत खाली करें।” for an emergency, then “Train 12952 will now depart at 18:05” for a quiet departure update. Enable delay and departure alerts in Settings and repeat the time test. Text tests use full confidence and do not enter session history.
 
-An explicit 24-hour departure replaces the current estimate. A later delay uses the original schedule again. Earlier delays remain in the change log. The timeline view is planned for Phase 3. For compatibility, direct calls to `decide()` still default to delay alerts enabled.
+An explicit 24-hour departure replaces the current estimate. A later delay uses the original schedule again. Earlier delays remain in the change log. For compatibility, direct calls to `decide()` still default to delay alerts enabled.
+
+### Journey timeline and Ask SUNO
+
+Run **Start demo**, dismiss the platform alert, then open **History**. The railway timeline shows status, platform, departure and the last announced total delay. Open a change to inspect its source text and confidence. The demo uses scripted times and full confidence. The transcript filters below the timeline cover the last 60 records.
+
+In **Ask SUNO**, select “Has my platform changed?” to check the move from 5 to 12. Type a question or choose one of five suggestions about platform changes, expected departure, delay counts, important announcements or sleep updates. The English rules run in this tab without a model or network request. Answers can only reflect the active trip’s available records. They cannot predict arrivals or retrieve a live timetable.
+
+Each changed delay counts once, including reductions. A repeated delay does not add to the count or the total. Sleep recaps cover the latest live railway sleep-mode listening session, including one in progress. The app does not detect actual sleep. Summaries include confirmed changes and retained emergency alerts. Safety announcements can fall out of the 60-record history. Demo, text tests and experimental profiles do not contribute to live railway recaps.
 
 ## Limits to explain in the demo
 
@@ -52,6 +60,6 @@ Speech recognition is the AI component. Extraction is a constrained grammar, so 
 - [Work in parallel and preserve history](CONTRIBUTING.md)
 - [Winter Hacks rules, demo plan and draft writeup](docs/WINTER-HACKS.md)
 - [Credits and licences](docs/CREDITS.md)
-- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with the plan, Phase 1 and 2 decision logic, policy, profiles, UI, tests and documentation.
+- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with planning, decision logic, policy, profiles, timeline, assistant, UI, tests and documentation through Phase 3.
 
 This is a local project. No cloud deployment, registration, publication or submission is automated.

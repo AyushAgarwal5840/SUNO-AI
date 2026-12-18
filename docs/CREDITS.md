@@ -1,5 +1,7 @@
 # Credits
 
+- OpenAI Codex assisted with the Phase 3 journey timeline, question matching, demo timestamps, tests and documentation. Ask SUNO uses local rules over the trip history. It does not use a language model or external question service.
+
 - OpenAI Codex assisted with Phase 2 train matching, bilingual instructions, experimental keyword configurations, sleep mode, policy, tests and documentation. The example phrases are synthetic. No additional dependencies, recordings or translation services were introduced.
 
 - OpenAI Codex assisted with Phase 1 confidence and urgency rules, repeat detection, trip history, departure and safety phrases, Cedar changes, UI and synthetic tests. No additional models, dependencies or recordings were used.

@@ -7,6 +7,7 @@ import {changesFor} from '../core/journey.js';
 import {profiles} from '../core/profiles/index.js';
 import {messageFor} from '../core/messages.js';
 import {settingsHTML,bindSettings} from './view/settings.js';
+import {setupTimeline} from './view/timeline.js';
 
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -47,7 +48,7 @@ function list(id,items){
     const button=document.createElement('button');
     button.className='event';
     const color=!item.applies?'quiet':item.event.kind==='platform'?'platform':'';
-    button.innerHTML='<span class="badge '+color+'">'+icon(symbol)+'</span><span class="copy"><b>'+safe(title)+'</b><small>'+safe(detail)+(id==='records'?' · '+item.source+' · '+(item.allow?'Allow':'Deny'):'')+'</small></span><time>'+item.time+'</time>';
+    button.innerHTML='<span class="badge '+color+'">'+icon(symbol)+'</span><span class="copy"><b>'+safe(title)+'</b><small>'+safe(detail)+(id==='records'?' · '+safe(item.source)+' · '+Math.round(item.confidence*100)+'% confidence · '+(item.allow?'Allow':'Deny'):'')+'</small></span><time>'+safe(item.time)+'</time>';
     button.onclick=()=>showEvent(item);
     list.append(button);
   }
@@ -55,28 +56,33 @@ function list(id,items){
 
 export function mount(engine,policy,license){
   draw();
-  const demo={trip:{...sample},items:[],changes:[]}, live={trip:{...sample,platform:5},items:[],changes:[]};
-  const experimental={trip:{train:''},items:[],changes:[]};
+  const fresh=trip=>({trip,items:[],changes:[],order:0,sleepId:0,sleepStart:0});
+  const demo=fresh({...sample}), live=fresh({...sample,platform:5});
+  const experimental=fresh({train:''});
   const activeLive=()=>prefs.profile==='railway'?live:experimental;
   const subject=()=>session===experimental?profiles[prefs.profile].label+' · '+prefs.target:'Train '+session.trip.train;
   const options=()=>({delayAlerts:prefs.delayAlerts,sleep:prefs.sleep,
     profile:session===experimental?prefs.profile:'railway',target:prefs.target});
   let session=demo,running=false,filter='everything',cancel=null,step=0,releaseScreen=null;
+  const renderTimeline=setupTimeline($,safe,()=>session);
   function record(text,source,confidence=1,time=clock()){
     const at=Date.now();
     const result=decide(engine,policy,session.trip,text,{...options(),confidence,history:session.items,now:at});
     if(result.tier==='low')return null;
-    session.changes.push(...changesFor(session.trip,result,{time:at,confidence,text}));
+    const order=++session.order;
+    const sleepId=session===live && prefs.sleep?session.sleepId:0;
+    const changes=changesFor(session.trip,result,{time:at,confidence,text});
+    for(const change of changes){
+      session.changes.push({...change,order,sleepId,label:time,urgency:result.urgency});
+    }
     session.trip=result.next;
-    const item={...result,text,source,time,at,confidence};
+    const item={...result,text,source,time,at,confidence,order,sleepId};
     session.items.unshift(item);
     session.items.length=Math.min(session.items.length,60);
     return item;
   }
   function seed(){
-    demo.trip={...sample};
-    demo.items=[];
-    demo.changes=[];
+    Object.assign(demo,fresh({...sample}));
     earlier.forEach(([time,text])=>record(text,'Demo',1,time));
   }
   function render(){
@@ -99,6 +105,7 @@ export function mount(engine,policy,license){
     $('demoBadge').hidden=!simulated;
     $('notice').textContent=simulated?'Simulated journey · No live railway data':keywords?'Experimental · Verify with staff':'Verify updates with station staff';
     $('scope').textContent=(simulated?'Demo trip':keywords?'Experimental':'Your trip')+' · '+subject()+' · Last 60 announcements in this session';
+    renderTimeline(!keywords);
     $('demo').setAttribute('aria-pressed',simulated);
     $('live').setAttribute('aria-pressed',!simulated);
     for(const key of ['everything','matches','ignored'])$(key).setAttribute('aria-pressed',key===filter);
@@ -125,9 +132,9 @@ export function mount(engine,policy,license){
   function select(next){
     stop();session=next;filter='everything';idle();
   }
-  function receive(text,source,confidence){
+  function receive(text,source,confidence,time){
     let item;
-    try{item=record(text,source,confidence);}
+    try{item=record(text,source,confidence,time);}
     catch(err){stop();$('sub').textContent=err.message;return;}
     if(!item)return;
     render();
@@ -141,7 +148,7 @@ export function mount(engine,policy,license){
     $('sub').textContent='Checking train 12952 against station updates.';
     render();
     const tick=()=>{
-      const item=receive(scenario[step++],'Demo',1,'16:3'+(2+step));
+      const item=receive(scenario[step++],'Demo',1,'16:'+(32+step));
       if(!item)return;
       if(step===scenario.length){
         idle('Demo complete · Platform changed from 5 to 12.');
@@ -160,6 +167,10 @@ export function mount(engine,policy,license){
       dismiss();enableTone();
       try{
         cancel=listen(prefs.language,(raw,c)=>receive(raw,'Mic',c),idle);
+        if(session===live && prefs.sleep){
+          session.sleepId++;
+          session.sleepStart=session.order;
+        }
         running=true;
         if(prefs.awake||prefs.sleep) releaseScreen=holdScreen(message=>{
           $('awakeState').hidden=false;
@@ -211,9 +222,9 @@ export function mount(engine,policy,license){
     $('trip').onsubmit=e=>{
       e.preventDefault();
       const values=Object.fromEntries(new FormData(e.currentTarget));
-      live.trip={...values,platform:Number(values.platform)};
+      Object.assign(live,fresh({...values,platform:Number(values.platform)}));
       prefs.profile='railway';prefs.target='';experimental.items=[];
-      live.items=[];live.changes=[];dismiss();select(live);
+      dismiss();select(live);
     };
   };
   function help(){

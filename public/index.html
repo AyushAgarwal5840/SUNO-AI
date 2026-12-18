@@ -52,8 +52,28 @@
 </div>
 </section>
 <section id="log" hidden>
-<div class="card"><div class="row"><h2>Announcement history</h2><button id="back"><i data-icon="left"></i>Monitor</button></div>
-<p id="scope"></p><div class="switch filters"><button id="everything" aria-pressed="true">All</button><button id="matches" aria-pressed="false">Your train</button><button id="ignored" aria-pressed="false">Filtered</button></div><div id="records"></div></div>
+<div class="row"><h2 id="historyTitle">Journey timeline</h2><button id="back"><i data-icon="left"></i>Monitor</button></div>
+<p id="scope"></p>
+<div id="journey">
+<dl id="journeyFacts" class="card"></dl>
+<div class="panels">
+<section class="card"><h2>Important changes</h2>
+<small>Newest first · Open a change to read the announcement</small>
+<div id="updates"></div></section>
+<section class="card" id="assistant">
+<h2>Ask SUNO</h2>
+<p>Answers use this trip’s history in this tab.</p>
+<form id="askForm">
+<label>Your question<input id="question" required maxlength="180" autocomplete="off" placeholder="Has my platform changed?"></label>
+<button class="primary">Ask</button>
+</form>
+<p id="answer" role="status" hidden></p>
+<div id="suggestions" aria-label="Suggested questions"></div>
+</section>
+</div>
+</div>
+<section class="card" id="transcripts"><h2>Previous announcements</h2>
+<div class="switch filters"><button id="everything" aria-pressed="true">All</button><button id="matches" aria-pressed="false">Your train</button><button id="ignored" aria-pressed="false">Filtered</button></div><div id="records"></div></section>
 </section>
 <footer><span>Never miss an announcement meant for you.</span><span id="notice">Simulated journey · No live railway data</span></footer>
 </main>
