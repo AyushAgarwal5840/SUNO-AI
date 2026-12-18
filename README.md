@@ -27,12 +27,23 @@ For the no-server demo, run `npm run build` and open `dist/index.html`. The stan
 3. **AWS Cedar** evaluates the [interruption policy](aws/interrupt.cedar) locally. Only an allow decision triggers an interruption. Emergency instructions bypass trip matching and delay preferences. Platform changes, boarding and cancellations are critical. Delay and departure updates are important and update the screen silently unless enabled in Settings. Informational and irrelevant decisions stay quiet. Sleep mode overrides the app’s sound and vibration preferences for critical and emergency alerts.
 4. Speech confidence of 0.72–1 qualifies for normal processing. From 0.50 to below 0.72, relevant updates appear as unconfirmed without changing the trip or interrupting. Lower or invalid scores are ignored. Confidence comes from the browser and does not guarantee accuracy.
 5. Unchanged trip facts stay quiet. Within the last 60 records, matching safety instructions repeated within 60 seconds stay quiet even with changes in punctuation or courtesy words. A changed fact takes precedence over similarity.
-6. Each mode keeps its last 60 accepted transcripts and a separate trip change log with source text, time, confidence and old and new values in tab memory. A new live trip replaces its log. Replaying resets the demo. Refreshing clears both. There is no database, account, third-party analytics or rail status feed.
+6. Each history holds up to 60 records in tab memory. A separate trip change log keeps source text, time, confidence and old and new values for confirmed changes. A new live trip replaces its log. Replaying resets the demo. Refreshing clears both.
+
+### Privacy and connectivity
+
+Open **Privacy & connectivity** at the bottom of the page for the current browser connection hint and data handling details. An online signal does not guarantee the speech service is reachable.
+
+- **In this tab** SUNO parses final transcripts, checks Cedar policy, builds the timeline and answers questions. Live listening drops low-confidence results. For irrelevant, unclear and repeated live results, History keeps the reason, time and decision metadata but discards the transcript. Relevant unconfirmed records can keep their text for review. Demo transcripts remain visible. There is no account, database, third-party analytics or rail status feed.
+- **Browser speech** may send microphone audio to a speech provider. SUNO stores no raw audio. The recognizer starts directly without a separate audio stream. SUNO does not apply microphone noise suppression or guarantee offline recognition. There is no audio queue or automatic microphone restart.
+- **Offline use** works for the loaded demo, text tests, trip history and assistant. Use the standalone build to open the app without the server. A connection change never replays an alert. If recognition stops, restart listening manually when ready.
+- **Sharing is off.** The app has no relay or active receiver. It queues and sends no passenger updates. The queue and reconnect logic are tested with a simulated receiver only. When enabled in tests, each queue holds up to 60 confirmed railway updates in memory, with a sequence number, train number, event type and applicable platform, delay or departure time. It excludes transcripts, audio, route names and keywords. A full queue counts dropped new updates. A retry uses the same sequence number so the receiver can deduplicate it. Disconnecting a receiver clears its queue.
+
+Run `node --test tests/sync.test.js tests/privacy.test.js` to exercise offline delivery, retries, disconnection and transcript handling without microphone access or a network service.
 
 ### Personalize listening
 
 - **Railway** uses a five-digit train number first. Without a number, a supported announcement must start with the exact train name and destination in a recognized pattern. Try “Mumbai Rajdhani to Mumbai Central now boarding on platform 12” against the sample trip. A different train number, a name alone or a partial destination stays quiet. Matching ignores capitalization and punctuation. It does not translate names.
-- **Settings → Show alert summaries in Hindi** switches the short instructions between Hindi and English. The speech language is a separate choice. The original transcript stays visible.
+- **Settings → Show alert summaries in Hindi** switches the short instructions between Hindi and English. The speech language is a separate choice. Retained transcripts stay in the original language.
 - **Sleep mode** requests a wake lock and dims the page during live listening. Only critical and emergency alerts interrupt. They attempt a longer chime and vibration even when both app settings are off. These overrides also apply to demo and text alerts while enabled. Device restrictions still apply. Keep the page open, visible and unlocked. A wake lock can fail and recognition can stop. Do not rely on this prototype to wake you.
 - **Experimental profiles** are available under Settings. Enter a phrase, save and choose **Test with text**. For Airport, try “AI 101” with “AI 101 boarding at gate 3”. Hospital, Campus and Queue also require a listed trigger word or phrase. Custom matches just the chosen phrase. Keyword hits are important and can interrupt when awake, independently of railway delay settings. These are literal phrase checks and can match unrelated or negated speech. They do not validate flights, medical calls or queue positions.
 - Changing the profile or phrase clears experimental history. Switching back to Railway restores the live trip. Demo always uses the sample railway trip. All profiles use the same limited set of emergency instructions.
@@ -68,6 +79,6 @@ Speech recognition is the AI component. Extraction is a constrained grammar, so 
 - [Work in parallel and preserve history](CONTRIBUTING.md)
 - [Winter Hacks rules, demo plan and draft writeup](docs/WINTER-HACKS.md)
 - [Credits and licences](docs/CREDITS.md)
-- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with planning, decision logic, policy, profiles, timeline, assistant, language coverage, accessibility, tests and documentation through Phase 4.
+- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with planning, decision logic, policy, profiles, timeline, assistant, language coverage, accessibility, privacy, reconnect handling, tests and documentation through Phase 5.
 
 This is a local project. No cloud deployment, registration, publication or submission is automated.

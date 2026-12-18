@@ -152,6 +152,10 @@ blockquote{margin:15px 0;background:var(--cream);padding:16px;border-radius:12px
 @media(max-width:380px){.switch button{padding:7px}.stats s{display:none}.card{padding:14px}.stats>div{border:none}.event{gap:8px}h2{font-size:16px}.event .badge{width:36px;height:36px}.brand{font-size:17px}nav{gap:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #voiceWarning,#speechStatus{color:#792500;font-weight:650}
+#offline{background:#fff0ce;color:#552700;padding:12px 16px;border-radius:12px;margin-top:16px}
+#privacy{color:var(--accent);text-decoration:underline;text-underline-offset:3px;min-height:44px}
+#privacyPanel h3{font-size:19px;margin-top:20px}
+#connection{padding:12px;background:#f3f2ef;border-radius:12px;color:var(--ink)}
 body.accessible{--ink:#101010;--sub:#343434;--accent:#822900;--line:#848484;--cream:#fff}
 .accessible :is(p,small,label,input,select,textarea,.event b,.event small,#suggestions button,#journeyFacts dt,.primary,.subtle){font-size:18px;line-height:1.5}
 .accessible :is(button,summary){min-height:44px}

@@ -28,7 +28,7 @@ function key(text) {
 
 export function recentRepeat(history, text, event, now) {
   const current=key(text);
-  return history.some(item=>item.tier==='high' && item.event.kind===event.kind &&
+  return history.some(item=>!item.redacted && item.tier==='high' && item.event.kind===event.kind &&
     item.event.profile===event.profile && item.event.target===event.target &&
     item.event.train===event.train && now>=item.at && now-item.at<=60000 && key(item.text)===current);
 }

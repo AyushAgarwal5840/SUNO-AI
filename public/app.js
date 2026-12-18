@@ -9,6 +9,9 @@ import {messageFor} from '../core/messages.js';
 import {settingsHTML,bindSettings} from './view/settings.js';
 import {setupTimeline} from './view/timeline.js';
 import {speakAlert,stopSpeech} from './audio/speech.js';
+import {historyRecord} from '../core/privacy.js';
+import {createSync,watchConnection} from './sync.js';
+import {privacyHTML} from './view/privacy.js';
 
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -38,12 +41,14 @@ function showEvent(item,urgent=false){
   const [,title,detail]=describe(item,prefs.hi);
   const lang=prefs.hi?'hi':'en';
   const message=messageFor(item,prefs.hi,prefs.accessible);
+  const transcript=item.redacted?
+    (prefs.hi?'गोपनीयता के लिए मूल पाठ नहीं रखा गया।':'Transcript discarded for privacy.'):item.text;
   const label=item.event.kind==='emergency'?'Safety notice':item.profile==='railway'?
     'Train '+(item.event.train||'unknown'):profiles[item.profile].label+' · Experimental';
   show((item.source==='Demo'?'Demo · ':item.source==='Text'?'Text test · ':'')+title,
     '<h3 class="big" id="instruction" lang="'+lang+'">'+safe(message)+'</h3><p role="status" id="speechStatus" lang="'+lang+'" hidden></p>'+
     '<p><span lang="'+lang+'">'+safe(detail)+'</span> · '+safe(label)+' · '+safe(item.time)+' · '+safe(item.urgency)+' · '+safe(item.tier)+' confidence'+
-    '</p><blockquote dir="auto" lang="'+(/[ऀ-ॿ]/.test(item.text)?'hi':'en')+'">'+safe(item.text)+'</blockquote><p><strong>AWS Cedar · '+(item.allow?'Allow':'Deny')+
+    '</p><blockquote dir="auto" lang="'+(/[ऀ-ॿ]/.test(transcript)?'hi':'en')+'">'+safe(transcript)+'</blockquote><p><strong>AWS Cedar · '+(item.allow?'Allow':'Deny')+
     '</strong> — '+safe(item.reason)+'</p><button id="ack" class="primary" lang="'+lang+'">'+
     (prefs.hi?(urgent?'समझ गया':'बंद करें'):(urgent?'Got it':'Close'))+'</button>',urgent,lang);
   $('ack').onclick=dismiss;
@@ -85,6 +90,22 @@ export function mount(engine,policy,license){
     profile:session===experimental?prefs.profile:'railway',target:prefs.target});
   let session=demo,running=false,filter='everything',cancel=null,step=0,releaseScreen=null;
   const renderTimeline=setupTimeline($,safe,()=>session);
+  // No receiver is connected until a sharing destination and consent exist.
+  const sync=createSync(false);
+  function showConnection(online){
+    $('offline').hidden=online;
+    const label=$('connection');
+    if(label)label.textContent=online?'Browser reports online. Speech service availability is unknown.':
+      'Browser reports offline. Live speech may be unavailable.';
+  }
+  watchConnection(window,online=>{
+    showConnection(online);
+    sync.setOnline(online);
+  });
+  $('privacy').onclick=()=>{
+    show('Privacy & connectivity',privacyHTML);
+    showConnection($('offline').hidden);
+  };
   function record(text,source,confidence=1,time=clock()){
     const at=Date.now();
     const result=decide(engine,policy,session.trip,text,{...options(),confidence,history:session.items,now:at});
@@ -96,7 +117,8 @@ export function mount(engine,policy,license){
       session.changes.push({...change,order,sleepId,label:time,urgency:result.urgency});
     }
     session.trip=result.next;
-    const item={...result,text,source,time,at,confidence,order,sleepId};
+    const item=historyRecord({...result,text,source,time,at,confidence,order,sleepId});
+    if(session===live && source==='Mic')sync.record(item);
     session.items.unshift(item);
     session.items.length=Math.min(session.items.length,60);
     return item;
@@ -159,7 +181,7 @@ export function mount(engine,policy,license){
     catch(err){stop();$('sub').textContent=err.message;return;}
     if(!item)return;
     render();
-    $('sub').textContent=item.reason+' · '+text.slice(0,240);
+    $('sub').textContent=item.redacted?item.reason:item.reason+' · '+text.slice(0,240);
     if(item.allow||source==='Text')showEvent(item,item.allow);
     return item;
   }
@@ -182,7 +204,7 @@ export function mount(engine,policy,license){
   }
   function begin(){
     if(!supported){idle('Speech recognition unavailable here. Try Chrome or test with text.');return;}
-    show('Start live listening?', '<p>Listening for <strong>'+safe(subject())+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. This tab keeps the last 60 transcripts plus the source text of trip changes until you replace the trip or reload. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with staff.</p>'+(prefs.sleep?'<p><strong>Sleep mode overrides muted sound and vibration for critical and emergency alerts.</strong> Keep this tab open and visible.</p>':'')+'<label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.sleep?'checked disabled':prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
+    show('Start live listening?', '<p>Listening for <strong>'+safe(subject())+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. This tab keeps up to 60 records and a trip change log with source text. Unrelated, unclear and repeated transcript text is discarded. Reload to clear history. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with staff.</p>'+(prefs.sleep?'<p><strong>Sleep mode overrides muted sound and vibration for critical and emergency alerts.</strong> Keep this tab open and visible.</p>':'')+'<label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.sleep?'checked disabled':prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
     $('go').onclick=()=>{
       if(!prefs.sleep)prefs.awake=$('awake').checked;
       dismiss();enableTone();
@@ -246,6 +268,7 @@ export function mount(engine,policy,license){
     $('trip').onsubmit=e=>{
       e.preventDefault();
       const values=Object.fromEntries(new FormData(e.currentTarget));
+      sync.disconnect();
       Object.assign(live,fresh({...values,platform:Number(values.platform)}));
       prefs.profile='railway';prefs.target='';experimental.items=[];
       dismiss();select(live);

@@ -14,6 +14,7 @@
 <div class="tools"><button id="help" title="How it works"><i data-icon="help"></i><span>How it works</span></button><button id="settings" class="round" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button></div>
 </div></header>
 <main class="wrap">
+<p id="offline" role="status" hidden>Browser reports offline. Demo, text tests and history still work here. Live speech may stop.</p>
 <section id="monitor">
 <article class="ticket" id="ticket">
 <div class="ticketBody">
@@ -75,7 +76,7 @@
 <section class="card" id="transcripts"><h2>Previous announcements</h2>
 <div class="switch filters"><button id="everything" aria-pressed="true">All</button><button id="matches" aria-pressed="false">Your train</button><button id="ignored" aria-pressed="false">Filtered</button></div><div id="records"></div></section>
 </section>
-<footer><span>Never miss an announcement meant for you.</span><span id="notice">Simulated journey · No live railway data</span></footer>
+<footer><button id="privacy">Privacy &amp; connectivity</button><span id="notice">Simulated journey · No live railway data</span></footer>
 </main>
 <dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading" tabindex="-1"></h2><button aria-label="Close" class="round" id="close"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
 <noscript>Enable JavaScript to run the station listener.</noscript>
