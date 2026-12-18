@@ -8,6 +8,6 @@ export function urgencyFor(kind, relevant, tier, duplicate) {
   if (duplicate || tier === 'medium') return 'informational';
   if (kind === 'emergency') return 'emergency';
   if (['platform','boarding','cancel'].includes(kind)) return 'critical';
-  if (['delay','departure'].includes(kind)) return 'important';
+  if (['delay','departure','keyword'].includes(kind)) return 'important';
   return 'irrelevant';
 }

@@ -4,11 +4,15 @@ import {listen,enableTone,notify,supported,holdScreen} from './audio/listen.js';
 import {sample,earlier,scenario} from '../core/scenario.js';
 import {expected,decide,duration} from '../core/monitor.js';
 import {changesFor} from '../core/journey.js';
+import {profiles} from '../core/profiles/index.js';
+import {messageFor} from '../core/messages.js';
+import {settingsHTML,bindSettings} from './view/settings.js';
 
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const clock=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const prefs={sound:true,vibrate:true,delayAlerts:false,hi:false,awake:false,language:'en-IN'};
+const prefs={sound:true,vibrate:true,delayAlerts:false,hi:false,awake:false,language:'en-IN',
+  sleep:false,profile:'railway',target:''};
 const modal=$('modal');
 const show=(title,html)=>{
   $('heading').textContent=title;
@@ -21,13 +25,15 @@ $('close').onclick=dismiss;
 modal.onclose=()=>navigator.vibrate?.(0);
 function showEvent(item,urgent=false){
   const [,title,detail]=describe(item,prefs.hi);
+  const label=item.event.kind==='emergency'?'Safety notice':item.profile==='railway'?
+    'Train '+(item.event.train||'unknown'):profiles[item.profile].label+' · Experimental';
   show((item.source==='Demo'?'Demo · ':item.source==='Text'?'Text test · ':'')+title,
-    '<h3 class="big">'+safe(detail)+'</h3><p>'+ (item.event.kind==='emergency'?'Safety notice':'Train '+safe(item.event.train||'unknown'))+' · '+safe(item.time)+' · '+safe(item.urgency)+' · '+safe(item.tier)+' confidence'+
+    '<h3 class="big">'+safe(messageFor(item,prefs.hi))+'</h3><p>'+safe(detail)+' · '+safe(label)+' · '+safe(item.time)+' · '+safe(item.urgency)+' · '+safe(item.tier)+' confidence'+
     '</p><blockquote dir="auto">'+safe(item.text)+'</blockquote><p><strong>AWS Cedar · '+(item.allow?'Allow':'Deny')+
-    '</strong> — '+safe(item.reason)+'</p><p>Check the station board or ask railway staff before moving.</p><button id="ack" class="primary">'+(urgent?'Got it':'Close')+'</button>');
+    '</strong> — '+safe(item.reason)+'</p><button id="ack" class="primary">'+(urgent?'Got it':'Close')+'</button>');
   $('ack').onclick=dismiss;
   $('ack').focus();
-  if(urgent)notify(prefs);
+  if(urgent)notify(prefs,item.urgency);
 }
 function list(id,items){
   const list=$(id);
@@ -50,10 +56,15 @@ function list(id,items){
 export function mount(engine,policy,license){
   draw();
   const demo={trip:{...sample},items:[],changes:[]}, live={trip:{...sample,platform:5},items:[],changes:[]};
+  const experimental={trip:{train:''},items:[],changes:[]};
+  const activeLive=()=>prefs.profile==='railway'?live:experimental;
+  const subject=()=>session===experimental?profiles[prefs.profile].label+' · '+prefs.target:'Train '+session.trip.train;
+  const options=()=>({delayAlerts:prefs.delayAlerts,sleep:prefs.sleep,
+    profile:session===experimental?prefs.profile:'railway',target:prefs.target});
   let session=demo,running=false,filter='everything',cancel=null,step=0,releaseScreen=null;
   function record(text,source,confidence=1,time=clock()){
     const at=Date.now();
-    const result=decide(engine,policy,session.trip,text,{confidence,delayAlerts:prefs.delayAlerts,history:session.items,now:at});
+    const result=decide(engine,policy,session.trip,text,{...options(),confidence,history:session.items,now:at});
     if(result.tier==='low')return null;
     session.changes.push(...changesFor(session.trip,result,{time:at,confidence,text}));
     session.trip=result.next;
@@ -70,14 +81,24 @@ export function mount(engine,policy,license){
   }
   function render(){
     const t=session.trip, simulated=session===demo;
+    const keywords=session===experimental;
+    $('ticket').hidden=keywords;
+    $('profileCard').hidden=!keywords;
+    $('listenerTitle').textContent=keywords?'Keyword listener':'Station listener';
+    $('matches').textContent=keywords?'Matches':'Your train';
+    if(keywords){
+      $('profileTitle').textContent=subject();
+      const terms=profiles[prefs.profile].terms;
+      $('profileDetails').textContent=terms.length?'Listen for this phrase with '+terms.join(', ')+'.':'Listen for this exact phrase.';
+    }
     for(const key of ['train','name','from','to'])$(key).textContent=t[key];
     $('platform').textContent=t.platform?String(t.platform).padStart(2,'0'):'—';
     $('departure').textContent=t.cancelled?'—':expected(t);
     $('oldTime').textContent=(t.minutes||t.departure)&&!t.cancelled?t.scheduled:'';
     $('delay').innerHTML=t.cancelled?'Cancelled':t.boarding?'Boarding':t.minutes?icon(t.fog?'fog':'clock')+duration(t.minutes)+' late':'Watching';
     $('demoBadge').hidden=!simulated;
-    $('notice').textContent=simulated?'Simulated journey · No live railway data':'Verify updates with station staff';
-    $('scope').textContent=(simulated?'Demo trip':'Your trip')+' · Train '+t.train+' · Last 60 announcements in this session';
+    $('notice').textContent=simulated?'Simulated journey · No live railway data':keywords?'Experimental · Verify with staff':'Verify updates with station staff';
+    $('scope').textContent=(simulated?'Demo trip':keywords?'Experimental':'Your trip')+' · '+subject()+' · Last 60 announcements in this session';
     $('demo').setAttribute('aria-pressed',simulated);
     $('live').setAttribute('aria-pressed',!simulated);
     for(const key of ['everything','matches','ignored'])$(key).setAttribute('aria-pressed',key===filter);
@@ -87,6 +108,7 @@ export function mount(engine,policy,license){
     $('start').disabled=false;
     $('start').innerHTML=running?icon('stop')+(simulated?'Stop demo':'Stop listening'):simulated?icon('play')+'Start demo':icon('mic')+'Start listening';
     document.body.classList.toggle('running',running);
+    document.body.classList.toggle('sleeping',running && !simulated && prefs.sleep);
   }
   function idle(message){
     releaseScreen?.();releaseScreen=null;
@@ -132,28 +154,28 @@ export function mount(engine,policy,license){
   }
   function begin(){
     if(!supported){idle('Speech recognition unavailable here. Try Chrome or test with text.');return;}
-    show('Start live listening?', '<p>Listening for train <strong>'+session.trip.train+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. This tab keeps the last 60 transcripts plus the source text of trip changes until you replace the trip or reload. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with station staff.</p><label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
+    show('Start live listening?', '<p>Listening for <strong>'+safe(subject())+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. This tab keeps the last 60 transcripts plus the source text of trip changes until you replace the trip or reload. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with staff.</p>'+(prefs.sleep?'<p><strong>Sleep mode overrides muted sound and vibration for critical and emergency alerts.</strong> Keep this tab open and visible.</p>':'')+'<label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.sleep?'checked disabled':prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
     $('go').onclick=()=>{
-      prefs.awake=$('awake').checked;
+      if(!prefs.sleep)prefs.awake=$('awake').checked;
       dismiss();enableTone();
       try{
         cancel=listen(prefs.language,(raw,c)=>receive(raw,'Mic',c),idle);
         running=true;
-        if(prefs.awake) releaseScreen=holdScreen(message=>{
+        if(prefs.awake||prefs.sleep) releaseScreen=holdScreen(message=>{
           $('awakeState').hidden=false;
           $('awakeState').textContent=message;
         });
-        $('status').textContent='Listening for '+session.trip.train;
+        $('status').textContent=(prefs.sleep?'Sleep mode · ':'')+'Listening for '+subject();
         $('sub').textContent='Keep this tab open and your screen unlocked.';
         render();
       }catch{idle('Microphone unavailable. Check permission or try text.');}
     };
   }
   $('start').onclick=()=>running?stop():session===demo?play():begin();
-  $('live').onclick=()=>select(live);
+  $('live').onclick=()=>select(activeLive());
   $('demo').onclick=()=>select(demo);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden && running && session===live){
+    if(document.hidden && running && session!==demo){
       stop();idle('Stopped when the page was hidden. Start listening again.');
     }
   });
@@ -170,13 +192,14 @@ export function mount(engine,policy,license){
   $('test').onclick=()=>{
     stop();
     const trip=session.trip;
-    show('Test an announcement','<form id="check"><label>English or Hindi transcript<textarea name="text" maxlength="600" required rows="4"></textarea></label><small>Runs a separate test against train '+trip.train+'. Your journey and history stay unchanged.</small><button class="primary">Check alert</button></form>');
+    show('Test an announcement','<form id="check"><label>English or Hindi transcript<textarea name="text" maxlength="600" required rows="4"></textarea></label><small>Runs a separate test against '+safe(subject())+'. Your journey and history stay unchanged.</small><button class="primary">Check alert</button></form>');
     const form=$('check');
-    form.elements.text.value='Train '+trip.train+' will now depart from platform '+(trip.platform===12?7:12)+'.';
+    form.elements.text.value=session===experimental?[prefs.target,profiles[prefs.profile].terms[0]].join(' ').trim():
+      'Train '+trip.train+' will now depart from platform '+(trip.platform===12?7:12)+'.';
     form.onsubmit=e=>{
       e.preventDefault();enableTone();
       const text=form.elements.text.value.trim();
-      const item=decide(engine,policy,trip,text,{delayAlerts:prefs.delayAlerts});
+      const item=decide(engine,policy,trip,text,options());
       showEvent({...item,text,time:clock(),source:'Text'},item.allow);
     };
   };
@@ -189,6 +212,7 @@ export function mount(engine,policy,license){
       e.preventDefault();
       const values=Object.fromEntries(new FormData(e.currentTarget));
       live.trip={...values,platform:Number(values.platform)};
+      prefs.profile='railway';prefs.target='';experimental.items=[];
       live.items=[];live.changes=[];dismiss();select(live);
     };
   };
@@ -198,18 +222,19 @@ export function mount(engine,policy,license){
   }
   $('help').onclick=help;
   $('settings').onclick=()=>{
-    const tick=(key,label)=>'<label class="tick">'+label+'<input type="checkbox" name="'+key+'" '+(prefs[key]?'checked':'')+'></label>';
-    show('Settings','<form id="options"><label>Station speech<select name="language"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी (Hindi)</option></select></label>'+tick('hi','Show alert summaries in Hindi')+tick('delayAlerts','Notify me about delays and departure times')+tick('sound','Alert chime')+tick('vibrate','Vibration on supported devices')+'<small>Platform, boarding, cancellation and emergency alerts stay on. Changes apply to this tab. Saving stops active listening.</small><button class="primary">Save settings</button><button type="button" id="more">How it works</button></form>');
+    show('Settings',settingsHTML(prefs));
     $('more').onclick=help;
-    $('options').elements.language.value=prefs.language;
-    $('options').onsubmit=e=>{
-      e.preventDefault();
-      const form=e.currentTarget.elements;
-      for(const key of Object.keys(prefs)){
-        if(form[key])prefs[key]=key==='language'?form[key].value:form[key].checked;
+    bindSettings($('options'),prefs,$,next=>{
+      const changed=prefs.profile!==next.profile || prefs.target!==next.target;
+      stop();
+      Object.assign(prefs,next);
+      if(changed){
+        experimental.items=[];
+        session=activeLive();
+        filter='everything';
       }
-      dismiss();stop();
-    };
+      dismiss();idle();
+    });
   };
   seed();idle();
 }

@@ -1,15 +1,20 @@
-import {parse} from './parse.js';
+import {matchTrain} from './match.js';
+import {keywordEvent} from './profiles/index.js';
 import {confidenceTier,urgencyFor} from './urgency.js';
 import {recentRepeat} from './journey.js';
 import {expected} from './time.js';
 export {expected};
 
-export function decide(engine, policy, trip, raw, {confidence=1,delayAlerts=true,history=[],now=0}={}) {
-  const event = parse(raw);
+export function decide(engine, policy, trip, raw, {
+  confidence=1,delayAlerts=true,history=[],now=0,profile='railway',target='',sleep=false
+}={}) {
+  const parsed=matchTrain(raw,trip);
+  const event=profile==='railway' || parsed.kind==='emergency' ? parsed : keywordEvent(profile,target,raw);
+  const keyword=event.kind==='keyword';
   const tier=confidenceTier(confidence);
   const reliable=tier==='high';
   const emergency=event.kind==='emergency';
-  const relevant=emergency || (event.kind!=='unknown' && event.train===trip.train &&
+  const relevant=emergency || keyword || (event.kind!=='unknown' && event.train===trip.train &&
     (!trip.cancelled || event.kind==='cancel'));
   const platformChange = event.platform != null && trip.platform !== event.platform;
   const changed = {
@@ -21,9 +26,11 @@ export function decide(engine, policy, trip, raw, {confidence=1,delayAlerts=true
   }[event.kind] === true && !trip.cancelled;
   // State changes always win over text similarity. Emergencies have no trip state.
   const nearDuplicate=relevant && !changed && recentRepeat(history,raw,event,now);
-  const duplicate=nearDuplicate || (relevant && !changed && !emergency);
+  const duplicate=nearDuplicate || (relevant && !changed && !emergency && !keyword);
   const urgency=urgencyFor(event.kind,relevant,tier,duplicate);
-  const context = {observed:event.train,watched:trip.train,reliable,changed,event:event.kind,delayAlerts,urgency,duplicate};
+  const routeMatch=event.matchedBy==='nameAndDestination';
+  const context = {observed:routeMatch?'':event.train,watched:trip.train,routeMatch,reliable,changed,event:event.kind,
+    delayAlerts,urgency,duplicate,sleep,profile};
   const answer = engine.isAuthorized({
     principal:{type:'Passenger',id:'current'},action:{type:'Action',id:'interrupt'},
     resource:{type:'Announcement',id:'incoming'},context,entities:[],policies:{staticPolicies:policy}
@@ -35,9 +42,10 @@ export function decide(engine, policy, trip, raw, {confidence=1,delayAlerts=true
     relevant && tier==='medium' ? 'Unconfirmed, please verify with station staff' :
     duplicate ? 'Repeated update' :
     emergency ? (allow?'Emergency instruction':'Emergency denied') :
+    keyword ? (allow?'Profile match':'Profile alerts muted') :
     !event.train ? event.reason : event.train!==trip.train ? 'Another train' :
     event.kind==='unknown'? event.reason : trip.cancelled ? 'Trip cancelled' :
-    !allow ? 'Alerts muted' : 'Matches your trip';
+    !allow ? 'Alerts muted' : routeMatch?'Exact train name and destination':'Matches your trip';
   const next = {...trip};
   const applies = reliable && relevant && changed;
   if(applies){
@@ -54,7 +62,7 @@ export function decide(engine, policy, trip, raw, {confidence=1,delayAlerts=true
     if(event.kind==='boarding') next.boarding=true;
     if(event.kind==='cancel') next.cancelled=true;
   }
-  return {event,allow,reason,next,applies,previous:trip.platform,urgency,duplicate,nearDuplicate,tier};
+  return {event,allow,reason,next,applies,previous:trip.platform,urgency,duplicate,nearDuplicate,tier,profile};
 }
 
 export function duration(n) {

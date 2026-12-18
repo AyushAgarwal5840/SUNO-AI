@@ -5,6 +5,8 @@ export function describe({event:e,reason,applies,previous,next,allow,tier,urgenc
     return ['mute',hi?'अपुष्ट सूचना':'Unconfirmed',hi?'स्टेशन कर्मचारियों से पुष्टि करें':'Please verify with station staff'];
   if(e.kind==='emergency' && allow)
     return ['bell',hi?'आपातकालीन सूचना':'Emergency',hi?'सुरक्षा निर्देश सुनें':'Check the safety instruction below'];
+  if(e.kind==='keyword' && allow)
+    return ['bell',hi?'घोषणा मिली':'Keyword heard',e.target];
   if(!applies) return ['mute',reason==='Another train'?'Other train filtered':reason,
     id?'Train '+id+' · No alert':'No alert sent'];
   if(e.kind==='platform'){

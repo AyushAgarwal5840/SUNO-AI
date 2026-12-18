@@ -9,6 +9,11 @@ button:active{transform:scale(.98)}
 button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid #d65218;outline-offset:3px}
 [hidden]{display:none!important}
+/* Native modal dialogs render above this dimmer. Controls remain clickable. */
+body.sleeping::after{content:"";position:fixed;inset:0;background:#0009;pointer-events:none;z-index:10}
+#profileCard{overflow-wrap:anywhere;margin-top:24px}
+#status{overflow-wrap:anywhere}
+#sleepWarning{padding:12px;border-radius:10px;background:#fff0ce;color:#552700}
 .icon{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
 .wrap{width:min(1100px,92%);margin:auto}
 header{background:white;border-bottom:1px solid var(--line)}

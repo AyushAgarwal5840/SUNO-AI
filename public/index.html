@@ -15,7 +15,7 @@
 </div></header>
 <main class="wrap">
 <section id="monitor">
-<article class="ticket">
+<article class="ticket" id="ticket">
 <div class="ticketBody">
 <div class="line trainline"><i data-icon="train"></i><span id="train"></span><span id="demoBadge">Demo trip</span></div>
 <h1 id="name"></h1>
@@ -28,9 +28,14 @@
 </div>
 <button id="edit"><i data-icon="edit"></i><span>Edit trip</span></button>
 </article>
+<article class="card" id="profileCard" hidden>
+<small>Experimental keyword listener</small>
+<h2 id="profileTitle"></h2>
+<p id="profileDetails"></p>
+</article>
 <div class="panels">
 <section class="card listen">
-<div class="row"><h2>Station listener</h2>
+<div class="row"><h2 id="listenerTitle">Station listener</h2>
 <div class="switch"><button id="demo" aria-pressed="true">Demo</button><button id="live" aria-pressed="false">Live mic</button></div></div>
 <div class="visual" aria-hidden="true"><div id="waves"></div><div class="mic"><i data-icon="mic"></i></div></div>
 <h3 id="status" aria-live="polite">Ready to listen</h3>

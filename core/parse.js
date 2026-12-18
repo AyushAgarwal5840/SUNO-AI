@@ -32,7 +32,10 @@ export function parse(raw) {
     return {kind:'emergency',train:''};
   const trains = [...new Set(text.match(/(?<!\d)\d{5}(?!\d)/g) ?? [])];
   if (trains.length !== 1) return {...unknown, train:'', reason:trains.length?'Multiple trains':'No clear train number'};
-  const train = trains[0];
+  return parseUpdate(raw,trains[0],text);
+}
+
+export function parseUpdate(raw,train,text=normalize(raw)) {
   const unclear = {...unknown,train,reason:'Unclear announcement'};
   if (/\b(not|no change|unconfirmed|may|might|possibly|expected to change|rumou?r|if|was cancelled|previously)\b|नहीं|संभव|शायद/.test(text)) return unclear;
   if (/\bcancell?ed\b|रद्द|निरस्त/.test(text)) return {train,kind:'cancel'};
