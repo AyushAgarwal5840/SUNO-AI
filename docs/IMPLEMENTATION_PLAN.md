@@ -50,8 +50,9 @@ Keep pure logic in DOM-free ES modules under `core/` with corresponding Node tes
 
 At each phase boundary run `npm test` and `npm run build`, verify the standalone bundle test, review the diff, commit on `feature/suno-refinements` and stop for approval. Do not push or open a pull request.
 
-## Decisions before Phase 1
+## Phase 1 decisions
 
-- What separates low from medium confidence below the existing 0.72 threshold? Should uncertain emergencies bypass confidence checks or only train and preference checks?
-- What time window should count as a near duplicate? A changed value must always survive that filter.
-- Should the UI switch delay alerts off by default while retaining the current default for callers of `decide()`? Existing tests expect delays to alert when options are omitted.
+- High confidence starts at 0.72, medium at 0.50. Emergency overrides require high confidence and bypass train matching and delay preferences.
+- Near duplicates use a 60-second window in session history. Changed values take priority.
+- Delay and departure alerts default to off in the UI. Direct callers of `decide()` retain the original default of on.
+- The latest explicit departure or delay determines the estimate. Delays use the original schedule. Previous updates stay in the per-trip log.

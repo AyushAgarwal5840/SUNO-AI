@@ -15,14 +15,31 @@ function normalize(raw) {
     .replace(/(?<!\d)(?:\d ){4}\d(?!\d)/g,x=>x.replaceAll(' ',''));
 }
 const unknown = {kind:'unknown'};
+const safetyInstructions=[
+  /^evacuate (?:the )?(?:station|platform(?: \d{1,2})?|train(?: \d{5})?)(?: immediately| now)?$/,
+  /^move away from (?:the )?platform edge(?: immediately| now)?$/,
+  /^(?:स्टेशन|प्लेटफॉर्म(?: \d{1,2})?|ट्रेन) (?:तुरंत |तत्काल )?खाली करें$/,
+  /^(?:तुरंत |तत्काल )(?:स्टेशन|प्लेटफॉर्म|ट्रेन) खाली करें$/,
+  /^प्लेटफॉर्म के किनारे से दूर रहें$/
+];
+
 export function parse(raw) {
   const text = normalize(raw);
+  // Match the whole instruction so a mention in a drill or condition stays quiet.
+  const instruction=text.replace(/^(?:attention |यात्रीगण कृपया ध्यान दें )/,'')
+    .replace(/^(?:emergency |आपातकाल )/,'').replace(/^(?:please |kindly |कृपया )/,'');
+  if (!raw.includes('?') && safetyInstructions.some(pattern=>pattern.test(instruction)))
+    return {kind:'emergency',train:''};
   const trains = [...new Set(text.match(/(?<!\d)\d{5}(?!\d)/g) ?? [])];
   if (trains.length !== 1) return {...unknown, train:'', reason:trains.length?'Multiple trains':'No clear train number'};
   const train = trains[0];
   const unclear = {...unknown,train,reason:'Unclear announcement'};
   if (/\b(not|no change|unconfirmed|may|might|possibly|expected to change|rumou?r|if|was cancelled|previously)\b|नहीं|संभव|शायद/.test(text)) return unclear;
   if (/\bcancell?ed\b|रद्द|निरस्त/.test(text)) return {train,kind:'cancel'};
+  const clock=raw.normalize('NFC').replace(/[०-९]/g,c=>c.charCodeAt(0)-2406).trim();
+  const departure=clock.match(/(?:\b(?:will (?:now )?depart at|departure (?:at|changed to))|प्रस्थान समय)\s+([01]?\d|2[0-3]):([0-5]\d)[.!।]?$/i);
+  if(departure && clock.match(/:/g)?.length===1 && !/platform|प्लेटफ|boarding|delayed|देरी|\bor\b|या /i.test(clock))
+    return {train,kind:'departure',departure:departure[1].padStart(2,'0')+':'+departure[2]};
   const platforms = [...text.matchAll(/(?:\bplatform|प्लेटफ[़]?ॉ?र्म|प्लेटफार्म)\s*(?:number|no|संख्या|नंबर|नम्बर|#)?\s*(\d{1,2})(?!\d)/gu)];
   let target;
   if(platforms.length>0){

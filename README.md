@@ -23,9 +23,17 @@ For the no-server demo, run `npm run build` and open `dist/index.html`. The stan
 ## How the alert works
 
 1. The browser speech recognizer supplies final transcripts. Demo mode replays synthetic text and never starts the microphone.
-2. The parser normalizes English or Hindi digits and selected spoken number words. It extracts one train number and a supported event. Uncertain wording, multiple distinct train numbers and unsupported phrases can be filtered.
-3. The monitor derives whether a fact would change this trip. **AWS Cedar** evaluates the [interruption policy](aws/interrupt.cedar) locally. Only an allow decision triggers a visual alert, optional chime and supported vibration. A muted delay can still update the screen.
-4. Up to 60 transcripts per mode remain in page memory. Refreshing clears both modes. There is no database, account, third-party analytics or rail status feed.
+2. The parser recognizes selected English and Hindi railway phrases for one train. A small set of direct safety instructions can qualify without a train number. It cannot recognize every emergency.
+3. **AWS Cedar** evaluates the [interruption policy](aws/interrupt.cedar) locally. Only an allow decision triggers an interruption. Emergency instructions bypass trip matching and delay preferences. Platform changes, boarding and cancellations are critical. Delay and departure updates are important and update the screen silently unless enabled in Settings. Informational and irrelevant decisions stay quiet. Sound and vibration follow device settings and user preferences.
+4. Speech confidence of 0.72–1 qualifies for normal processing. From 0.50 to below 0.72, relevant updates appear as unconfirmed without changing the trip or interrupting. Lower or invalid scores are ignored. Confidence comes from the browser and does not guarantee accuracy.
+5. Unchanged trip facts stay quiet. Within the last 60 records, matching safety instructions repeated within 60 seconds stay quiet even with changes in punctuation or courtesy words. A changed fact takes precedence over similarity.
+6. Each mode keeps its last 60 accepted transcripts and a separate trip change log with source text, time, confidence and old and new values in tab memory. A new live trip replaces its log. Replaying resets the demo. Refreshing clears both. There is no database, account, third-party analytics or rail status feed.
+
+### Try the new decisions
+
+In **Test with text**, try “Please evacuate the station immediately!” or “कृपया स्टेशन तुरंत खाली करें।” for an emergency, then “Train 12952 will now depart at 18:05” for a quiet departure update. Enable delay and departure alerts in Settings and repeat the time test. Text tests use full confidence and do not enter session history.
+
+An explicit 24-hour departure replaces the current estimate. A later delay uses the original schedule again. Earlier delays remain in the change log. The timeline view is planned for Phase 3. For compatibility, direct calls to `decide()` still default to delay alerts enabled.
 
 ## Limits to explain in the demo
 
@@ -36,6 +44,6 @@ Speech recognition is the AI component. Extraction is a constrained grammar, so 
 - [Work in parallel and preserve history](CONTRIBUTING.md)
 - [Winter Hacks rules, demo plan and draft writeup](docs/WINTER-HACKS.md)
 - [Credits and licences](docs/CREDITS.md)
-- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) covers proposed work. OpenAI Codex assisted with the plan. Phase 0 changes documentation only.
+- [Implementation plan and feature gaps](docs/IMPLEMENTATION_PLAN.md) records the original baseline. OpenAI Codex assisted with the plan, Phase 1 decision logic, policy, UI, tests and documentation.
 
 This is a local project. No cloud deployment, registration, publication or submission is automated.

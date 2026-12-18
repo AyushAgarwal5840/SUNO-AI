@@ -3,11 +3,12 @@ import {describe} from './view/summary.js';
 import {listen,enableTone,notify,supported,holdScreen} from './audio/listen.js';
 import {sample,earlier,scenario} from '../core/scenario.js';
 import {expected,decide,duration} from '../core/monitor.js';
+import {changesFor} from '../core/journey.js';
 
 const $=id=>document.getElementById(id);
 const safe=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const clock=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-const prefs={sound:true,vibrate:true,delayAlerts:true,hi:false,awake:false,language:'en-IN'};
+const prefs={sound:true,vibrate:true,delayAlerts:false,hi:false,awake:false,language:'en-IN'};
 const modal=$('modal');
 const show=(title,html)=>{
   $('heading').textContent=title;
@@ -21,7 +22,7 @@ modal.onclose=()=>navigator.vibrate?.(0);
 function showEvent(item,urgent=false){
   const [,title,detail]=describe(item,prefs.hi);
   show((item.source==='Demo'?'Demo · ':item.source==='Text'?'Text test · ':'')+title,
-    '<h3 class="big">'+safe(detail)+'</h3><p>Train '+safe(item.event.train||'unknown')+' · '+item.time+
+    '<h3 class="big">'+safe(detail)+'</h3><p>'+ (item.event.kind==='emergency'?'Safety notice':'Train '+safe(item.event.train||'unknown'))+' · '+safe(item.time)+' · '+safe(item.urgency)+' · '+safe(item.tier)+' confidence'+
     '</p><blockquote dir="auto">'+safe(item.text)+'</blockquote><p><strong>AWS Cedar · '+(item.allow?'Allow':'Deny')+
     '</strong> — '+safe(item.reason)+'</p><p>Check the station board or ask railway staff before moving.</p><button id="ack" class="primary">'+(urgent?'Got it':'Close')+'</button>');
   $('ack').onclick=dismiss;
@@ -48,12 +49,15 @@ function list(id,items){
 
 export function mount(engine,policy,license){
   draw();
-  const demo={trip:{...sample},items:[]}, live={trip:{...sample,platform:5},items:[]};
+  const demo={trip:{...sample},items:[],changes:[]}, live={trip:{...sample,platform:5},items:[],changes:[]};
   let session=demo,running=false,filter='everything',cancel=null,step=0,releaseScreen=null;
   function record(text,source,confidence=1,time=clock()){
-    const result=decide(engine,policy,session.trip,text,{confidence,delayAlerts:prefs.delayAlerts});
+    const at=Date.now();
+    const result=decide(engine,policy,session.trip,text,{confidence,delayAlerts:prefs.delayAlerts,history:session.items,now:at});
+    if(result.tier==='low')return null;
+    session.changes.push(...changesFor(session.trip,result,{time:at,confidence,text}));
     session.trip=result.next;
-    const item={...result,text,source,time};
+    const item={...result,text,source,time,at,confidence};
     session.items.unshift(item);
     session.items.length=Math.min(session.items.length,60);
     return item;
@@ -61,6 +65,7 @@ export function mount(engine,policy,license){
   function seed(){
     demo.trip={...sample};
     demo.items=[];
+    demo.changes=[];
     earlier.forEach(([time,text])=>record(text,'Demo',1,time));
   }
   function render(){
@@ -68,7 +73,7 @@ export function mount(engine,policy,license){
     for(const key of ['train','name','from','to'])$(key).textContent=t[key];
     $('platform').textContent=t.platform?String(t.platform).padStart(2,'0'):'—';
     $('departure').textContent=t.cancelled?'—':expected(t);
-    $('oldTime').textContent=t.minutes&&!t.cancelled?t.scheduled:'';
+    $('oldTime').textContent=(t.minutes||t.departure)&&!t.cancelled?t.scheduled:'';
     $('delay').innerHTML=t.cancelled?'Cancelled':t.boarding?'Boarding':t.minutes?icon(t.fog?'fog':'clock')+duration(t.minutes)+' late':'Watching';
     $('demoBadge').hidden=!simulated;
     $('notice').textContent=simulated?'Simulated journey · No live railway data':'Verify updates with station staff';
@@ -77,7 +82,7 @@ export function mount(engine,policy,license){
     $('live').setAttribute('aria-pressed',!simulated);
     for(const key of ['everything','matches','ignored'])$(key).setAttribute('aria-pressed',key===filter);
     list('events',session.items.slice(0,3));
-    list('records',session.items.filter(i=>filter==='everything'||(filter==='matches'?i.applies:!i.applies)));
+    list('records',session.items.filter(i=>filter==='everything'||(filter==='matches')===(i.applies||i.allow)));
     $('engine').textContent='Filtered on this device with AWS Cedar';
     $('start').disabled=false;
     $('start').innerHTML=running?icon('stop')+(simulated?'Stop demo':'Stop listening'):simulated?icon('play')+'Start demo':icon('mic')+'Start listening';
@@ -102,6 +107,7 @@ export function mount(engine,policy,license){
     let item;
     try{item=record(text,source,confidence);}
     catch(err){stop();$('sub').textContent=err.message;return;}
+    if(!item)return;
     render();
     $('sub').textContent=item.reason+' · '+text.slice(0,240);
     if(item.allow||source==='Text')showEvent(item,item.allow);
@@ -126,7 +132,7 @@ export function mount(engine,policy,license){
   }
   function begin(){
     if(!supported){idle('Speech recognition unavailable here. Try Chrome or test with text.');return;}
-    show('Start live listening?', '<p>Listening for train <strong>'+session.trip.train+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. SUNO keeps up to 60 transcripts in this tab’s memory. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with station staff.</p><label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
+    show('Start live listening?', '<p>Listening for train <strong>'+session.trip.train+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. This tab keeps the last 60 transcripts plus the source text of trip changes until you replace the trip or reload. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with station staff.</p><label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
     $('go').onclick=()=>{
       prefs.awake=$('awake').checked;
       dismiss();enableTone();
@@ -183,7 +189,7 @@ export function mount(engine,policy,license){
       e.preventDefault();
       const values=Object.fromEntries(new FormData(e.currentTarget));
       live.trip={...values,platform:Number(values.platform)};
-      live.items=[];dismiss();select(live);
+      live.items=[];live.changes=[];dismiss();select(live);
     };
   };
   function help(){
@@ -193,13 +199,15 @@ export function mount(engine,policy,license){
   $('help').onclick=help;
   $('settings').onclick=()=>{
     const tick=(key,label)=>'<label class="tick">'+label+'<input type="checkbox" name="'+key+'" '+(prefs[key]?'checked':'')+'></label>';
-    show('Settings','<form id="options"><label>Station speech<select name="language"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी (Hindi)</option></select></label>'+tick('hi','Show alert summaries in Hindi')+tick('delayAlerts','Notify me about delays')+tick('sound','Alert chime')+tick('vibrate','Vibration on supported devices')+'<small>Platform, boarding and cancellation alerts stay on. Changes apply to this tab. Saving stops active listening.</small><button class="primary">Save settings</button><button type="button" id="more">How it works</button></form>');
+    show('Settings','<form id="options"><label>Station speech<select name="language"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी (Hindi)</option></select></label>'+tick('hi','Show alert summaries in Hindi')+tick('delayAlerts','Notify me about delays and departure times')+tick('sound','Alert chime')+tick('vibrate','Vibration on supported devices')+'<small>Platform, boarding, cancellation and emergency alerts stay on. Changes apply to this tab. Saving stops active listening.</small><button class="primary">Save settings</button><button type="button" id="more">How it works</button></form>');
     $('more').onclick=help;
     $('options').elements.language.value=prefs.language;
     $('options').onsubmit=e=>{
       e.preventDefault();
       const form=e.currentTarget.elements;
-      for(const key of Object.keys(prefs))prefs[key]=key==='language'?form[key].value:form[key].checked;
+      for(const key of Object.keys(prefs)){
+        if(form[key])prefs[key]=key==='language'?form[key].value:form[key].checked;
+      }
       dismiss();stop();
     };
   };

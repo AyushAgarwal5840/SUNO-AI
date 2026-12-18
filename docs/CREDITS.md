@@ -1,5 +1,7 @@
 # Credits
 
+- OpenAI Codex assisted with Phase 1 confidence and urgency rules, repeat detection, trip history, departure and safety phrases, Cedar changes, UI and synthetic tests. No additional models, dependencies or recordings were used.
+
 - The [implementation plan](IMPLEMENTATION_PLAN.md) maps the team’s 18 proposed refinements to the existing code. OpenAI Codex assisted with the review and plan. Phase 0 introduced no runtime dependencies, models or assets.
 
 - The SUNO AI concept, winter railway use case and tagline came from the project brief. The sample announcements, schedule and delay are fictional demonstration data. No railway endorsement is implied.
