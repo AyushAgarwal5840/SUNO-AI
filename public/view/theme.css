@@ -9,6 +9,11 @@ button:active{transform:scale(.98)}
 button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid #d65218;outline-offset:3px}
 [hidden]{display:none!important}
+/* Native modal dialogs render above this dimmer. Controls remain clickable. */
+body.sleeping::after{content:"";position:fixed;inset:0;background:#0009;pointer-events:none;z-index:10}
+#profileCard{overflow-wrap:anywhere;margin-top:24px}
+#status{overflow-wrap:anywhere}
+#sleepWarning{padding:12px;border-radius:10px;background:#fff0ce;color:#552700}
 .icon{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
 .wrap{width:min(1100px,92%);margin:auto}
 header{background:white;border-bottom:1px solid var(--line)}
@@ -100,6 +105,22 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 blockquote{margin:15px 0;background:var(--cream);padding:16px;border-radius:12px;line-height:1.5}
 .big{font-size:35px;line-height:1.25;letter-spacing:-.035em;color:var(--accent)}
 .filters{width:max-content;margin:10px 0}
+#journeyFacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:0;background:#fff2de;border-color:#efdcbf}
+#journeyFacts dt{font-size:14px;color:#715137}
+#journeyFacts dd{font-size:22px;font-weight:650;margin:5px 0 0;overflow-wrap:anywhere}
+#transcripts{margin-top:22px}
+#updates{max-height:440px;overflow:auto;overflow-wrap:anywhere}
+#updates details{padding:15px 0;border-bottom:1px solid var(--line)}
+#updates summary{cursor:pointer;line-height:1.5}
+#updates small{display:block;margin:4px 0 0 18px}
+#updates p,#assistant p{margin:10px 0}
+#assistant form{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+#assistant .primary{min-height:0;padding:12px 18px}
+#answer{white-space:pre-line;overflow-wrap:anywhere;color:var(--ink);background:#eff8f3;padding:14px;border-radius:12px;max-height:260px;overflow:auto}
+#suggestions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+#suggestions button{border:1px solid var(--line);padding:9px 12px;border-radius:16px;font-size:13px;text-align:left}
+#suggestions button:hover{background:#fff3e8}
+#scope{overflow-wrap:anywhere}
 .empty{padding:32px 5px}
 @media(max-width:950px){
   .card{padding:20px}.ticketBody{max-width:68%;padding:28px}
@@ -107,6 +128,7 @@ blockquote{margin:15px 0;background:var(--cream);padding:16px;border-radius:12px
   .switch button{padding:7px 10px}h2{font-size:19px}.event{gap:10px}
 }
 @media(max-width:800px){
+  #journeyFacts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .wrap{width:min(94%,640px)}.panels{grid-template-columns:1fr}.bar{height:65px}
   nav{gap:20px}nav button{font-size:14px}#help span{display:none}.tools{gap:14px}
   .ticketBody{max-width:80%;padding:24px}.ticket{background-position:63% center}
@@ -129,3 +151,58 @@ blockquote{margin:15px 0;background:var(--cream);padding:16px;border-radius:12px
 }
 @media(max-width:380px){.switch button{padding:7px}.stats s{display:none}.card{padding:14px}.stats>div{border:none}.event{gap:8px}h2{font-size:16px}.event .badge{width:36px;height:36px}.brand{font-size:17px}nav{gap:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#voiceWarning,#speechStatus{color:#792500;font-weight:650}
+#offline{background:#fff0ce;color:#552700;padding:12px 16px;border-radius:12px;margin-top:16px}
+#privacy{color:var(--accent);text-decoration:underline;text-underline-offset:3px;min-height:44px}
+#privacyPanel h3{font-size:19px;margin-top:20px}
+#connection{padding:12px;background:#f3f2ef;border-radius:12px;color:var(--ink)}
+#sharing{display:block;margin-top:22px;overflow-wrap:anywhere}
+#sharing summary{cursor:pointer;font-weight:650;font-size:18px}
+#shareBadge{float:right;color:#69441c;font-size:15px}
+#sharing p{margin:10px 0}
+#sharing h3{font-size:19px}
+#sharing button{padding:11px 16px;border:1px solid var(--line);margin:8px 0}
+#sharing button:disabled{cursor:default;opacity:.65}
+#sharing button.revoke{color:#8e2516;border-color:#8e2516}
+#sharing label{margin:10px 0}
+#sharing .tick{justify-content:flex-start;gap:10px}
+#sharing input[type=checkbox]{flex:none}
+#viewer{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}
+#familyFeed,#comparisons{white-space:pre-line;line-height:1.7;max-height:260px;overflow:auto}
+#sharing .sample{background:#fff3dc;padding:8px 14px;border-radius:12px;margin:12px 0}
+#sharing .sample button{background:white;margin-right:6px}
+body.accessible{--ink:#101010;--sub:#343434;--accent:#822900;--line:#848484;--cream:#fff}
+.accessible :is(p,small,label,input,select,textarea,.event b,.event small,#suggestions button,#journeyFacts dt,.primary,.subtle){font-size:18px;line-height:1.5}
+.accessible :is(button,summary){min-height:44px}
+.accessible :is(h2,h3){font-size:25px;letter-spacing:normal}
+.accessible :is(.row,.filters,.stats){flex-wrap:wrap}
+.accessible .filters{max-width:100%}
+.accessible .event{flex-wrap:wrap}
+.accessible .event .copy{min-width:55%}
+.accessible .switch button{font-size:16px}
+.accessible .ticket{background:#fff4dc;border-color:#744907}
+.accessible .ticketBody{max-width:100%}
+.accessible .stats{gap:15px;margin-top:20px;font-size:17px}
+.accessible .stats>div{padding:0;border:0}
+.accessible #delay,.accessible .stats strong{font-size:21px;white-space:normal;flex-wrap:wrap}
+.accessible :focus-visible{outline:3px solid #0053b5;outline-offset:2px}
+.accessible dialog{width:min(560px,94%);padding:20px;max-height:92dvh}
+.accessible dialog>.row{flex-wrap:nowrap;align-items:flex-start}
+.accessible dialog .round{width:44px}
+.accessible dialog.urgent{background:#101010;color:white;border:5px solid #ffcf45}
+.accessible .urgent :is(p,strong,blockquote,#speechStatus){color:white;background:#101010}
+.accessible .urgent .primary{color:#101010;background:#ffcf45;font-weight:750}
+.accessible .urgent .round{color:#101010}
+.accessible .urgent :focus-visible{outline-color:#74eaff}
+.accessible .big{font-size:clamp(36px,6vw,48px);letter-spacing:normal}
+.accessible .urgent .big{color:#ffdc69}
+.accessible blockquote{font-size:20px;padding:8px;margin:12px 0}
+.accessible #heading{overflow-wrap:anywhere;min-width:0}
+@media(max-width:580px){
+  .accessible #edit{position:static;margin:0 18px 16px}
+  .accessible :is(.pair,#assistant form){grid-template-columns:1fr}
+  .accessible .card{padding:16px}
+  .accessible .switch{flex-wrap:wrap}
+  .accessible #journeyFacts{gap:12px}
+  .accessible .switch button{padding:6px}
+}

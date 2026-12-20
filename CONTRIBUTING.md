@@ -46,8 +46,9 @@ On one machine, an optional separate working tree can avoid switching your curre
 ## Shared interface
 
 - Speech calls onText(text, confidence) for final results only. The adapter returns a stop function. Keep capture out of the demo.
-- parse(text) returns train and kind, optionally platform, minutes or fog. Keep leading zeros on train IDs.
-- decide(engine, policy, trip, text, options) returns event, next, previous, allow, applies and reason. Keep inputs immutable. Allow controls interruptions. Applies controls display updates.
+- `parse(text)` returns train and kind, optionally platform, minutes, fog or departure. Keep leading zeros on train IDs. Trip-aware fallback matching lives in `core/match.js`.
+- `decide(engine, policy, trip, text, options)` preserves event, next, previous, allow, applies and reason. It also reports urgency, tier, duplicate, nearDuplicate and profile. Keep inputs immutable. Only a Cedar allow authorizes an interruption. Applies controls trip changes independently.
+- Keep all live sharing opt-in and loopback-only. Test consent, revocation, field validation and the standalone build before changing the relay. See [verification and remaining device checks](docs/REFINEMENTS.md).
 - UI consumes normalized fields. Insert transcript and trip data as text or escape it before rendering. Keep input settings, script contents and passenger data separate.
 - Add tests for a positive case, an unrelated train, duplicates and ambiguity. Update the disclosure if you add tools, code, models or assets.
 

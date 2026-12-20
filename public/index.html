@@ -10,12 +10,13 @@
 <body>
 <header><div class="wrap bar">
 <div class="brand"><svg viewBox="0 0 42 40" aria-hidden="true"><path d="M4 17v7m8-15v22m9-28v34m9-26v18m8-13v8"/></svg>SUNO <span>AI</span></div>
-<nav><button id="home" class="selected"><i data-icon="audio"></i>Monitor</button><button id="history"><i data-icon="history"></i>History</button></nav>
+<nav aria-label="Main"><button id="home" class="selected" aria-current="page"><i data-icon="audio"></i>Monitor</button><button id="history"><i data-icon="history"></i>History</button></nav>
 <div class="tools"><button id="help" title="How it works"><i data-icon="help"></i><span>How it works</span></button><button id="settings" class="round" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button></div>
 </div></header>
 <main class="wrap">
+<p id="offline" role="status" hidden>Browser reports offline. Demo, text tests and history still work here. Live speech may stop.</p>
 <section id="monitor">
-<article class="ticket">
+<article class="ticket" id="ticket">
 <div class="ticketBody">
 <div class="line trainline"><i data-icon="train"></i><span id="train"></span><span id="demoBadge">Demo trip</span></div>
 <h1 id="name"></h1>
@@ -28,9 +29,14 @@
 </div>
 <button id="edit"><i data-icon="edit"></i><span>Edit trip</span></button>
 </article>
+<article class="card" id="profileCard" hidden>
+<small>Experimental keyword listener</small>
+<h2 id="profileTitle"></h2>
+<p id="profileDetails"></p>
+</article>
 <div class="panels">
 <section class="card listen">
-<div class="row"><h2>Station listener</h2>
+<div class="row"><h2 id="listenerTitle" tabindex="-1">Station listener</h2>
 <div class="switch"><button id="demo" aria-pressed="true">Demo</button><button id="live" aria-pressed="false">Live mic</button></div></div>
 <div class="visual" aria-hidden="true"><div id="waves"></div><div class="mic"><i data-icon="mic"></i></div></div>
 <h3 id="status" aria-live="polite">Ready to listen</h3>
@@ -41,18 +47,58 @@
 </section>
 <section class="card recents">
 <div class="row"><h2>Recent announcements</h2><button id="all">View all <i data-icon="right"></i></button></div>
-<div id="events" aria-live="polite"></div>
+<div id="events"></div>
 <div class="footnote"><i data-icon="shield"></i><span id="engine">Starting AWS Cedar…</span></div>
 </section>
 </div>
 </section>
 <section id="log" hidden>
-<div class="card"><div class="row"><h2>Announcement history</h2><button id="back"><i data-icon="left"></i>Monitor</button></div>
-<p id="scope"></p><div class="switch filters"><button id="everything" aria-pressed="true">All</button><button id="matches" aria-pressed="false">Your train</button><button id="ignored" aria-pressed="false">Filtered</button></div><div id="records"></div></div>
+<div class="row"><h2 id="historyTitle" tabindex="-1">Journey timeline</h2><button id="back"><i data-icon="left"></i>Monitor</button></div>
+<p id="scope"></p>
+<div id="journey">
+<dl id="journeyFacts" class="card"></dl>
+<div class="panels">
+<section class="card"><h2>Important changes</h2>
+<small>Newest first · Open a change to read the announcement</small>
+<div id="updates"></div></section>
+<section class="card" id="assistant">
+<h2>Ask SUNO</h2>
+<p>Answers use this trip’s history in this tab.</p>
+<form id="askForm">
+<label>Your question<input id="question" required maxlength="180" autocomplete="off" placeholder="Has my platform changed?"></label>
+<button class="primary">Ask</button>
+</form>
+<p id="answer" role="status" hidden></p>
+<div id="suggestions" aria-label="Suggested questions"></div>
 </section>
-<footer><span>Never miss an announcement meant for you.</span><span id="notice">Simulated journey · No live railway data</span></footer>
+</div>
+</div>
+<section class="card" id="transcripts"><h2>Previous announcements</h2>
+<div class="switch filters"><button id="everything" aria-pressed="true">All</button><button id="matches" aria-pressed="false">Your train</button><button id="ignored" aria-pressed="false">Filtered</button></div><div id="records"></div></section>
+</section>
+<details id="sharing" class="card">
+<summary>Local sharing · Prototype <span id="shareBadge">Off</span></summary>
+<p id="shareUnavailable">Start the local SUNO server and open its loopback address to use this prototype. Standalone sharing is unavailable.</p>
+<div id="shareControls" hidden>
+<p>Same computer only · Live railway train <strong id="shareTrain"></strong> · 30-minute sessions</p>
+<p>Only future confirmed changes are shared, including muted delays. Updates contain the train number, sequence, event type and applicable platform, delay or departure. No audio, transcript, passenger name or location. Demo and text tests stay private. Stop sharing to remove your data and clear pending updates.</p>
+<div class="panels">
+<section><h3>Family Connect</h3>
+<p>Anyone with the viewing code can read the latest 60 updates on this server. Give it only to intended viewers.</p>
+<div id="familyControls"></div></section>
+<section><h3>Crowd comparisons</h3>
+<p>Participating tabs compare the latest report of each type per session for this train, received in the last five minutes. Stations may differ. Counts never trigger alerts. Verify with staff.</p>
+<div id="crowdControls"></div><div id="comparisons"></div></section>
+</div>
+<section id="viewer"><h3>Family dashboard</h3>
+<form id="joinFamily"><label>Viewing code from another tab<input id="viewCode" autocomplete="off" required maxlength="32" pattern="[a-f0-9]{32}"></label>
+<button class="primary">View updates</button></form>
+<button id="leaveFamily" hidden>Close dashboard</button>
+<p id="viewerStatus" role="status"></p><div id="familyFeed"></div>
+</section></div></details>
+<footer><button id="privacy">Privacy &amp; connectivity</button><span id="notice">Simulated journey · No live railway data</span></footer>
 </main>
-<dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button aria-label="Close" class="round" id="close"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
+<dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading" tabindex="-1"></h2><button aria-label="Close" class="round" id="close"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
 <noscript>Enable JavaScript to run the station listener.</noscript>
 <script type="module">/* BOOT */</script>
 </body></html>

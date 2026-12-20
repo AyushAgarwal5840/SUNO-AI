@@ -33,6 +33,8 @@ export function listen(language,onText,onStop){
     for(let i=resultIndex;!stopped && i<results.length;i++){
       if(!results[i].isFinal)continue;
       const {transcript,confidence}=results[i][0];
+      // Missing microphone scores must never inherit the text demo's default.
+      if(!Number.isFinite(confidence))continue;
       onText(transcript.trim(),confidence);
     }
   };
@@ -54,10 +56,14 @@ export function enableTone(){
     ctx.resume().catch(()=>{});
   }catch{} // Visual alerts remain available.
 }
-export function notify({sound,vibrate}){
-  if(vibrate)navigator.vibrate?.([300,100,300,100,450]);
-  if(sound && ctx){
-    for(const [offset,hz] of [[0,659],[.2,880],[.55,659],[.75,988]]){
+export function notify({sound,vibrate,sleep,accessible},urgency){
+  const strong=sleep && (urgency==='critical'||urgency==='emergency');
+  if(sleep && !strong)return;
+  if(strong||vibrate)navigator.vibrate?.(strong||accessible?[700,150,700,150,900]:[300,100,300,100,450]);
+  if((strong||sound) && ctx){
+    const notes=[[0,659],[.2,880],[.55,659],[.75,988]];
+    if(strong)notes.push([1.3,659],[1.55,880],[1.85,988],[2.15,988]);
+    for(const [offset,hz] of notes){
       const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+offset;
       o.frequency.value=hz;
       g.gain.setValueAtTime(.001,t);
