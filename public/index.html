@@ -38,17 +38,44 @@
 <section class="card listen">
 <div class="row"><h2 id="listenerTitle" tabindex="-1">Station listener</h2>
 <div class="switch"><button id="demo" aria-pressed="true">Demo</button><button id="live" aria-pressed="false">Live mic</button></div></div>
-<div class="visual" aria-hidden="true"><div id="waves"></div><div class="mic"><i data-icon="mic"></i></div></div>
+<div class="visual" aria-hidden="true"><div id="waves"></div><div class="mic-disc"><i data-icon="mic"></i></div></div>
 <h3 id="status" aria-live="polite">Ready to listen</h3>
 <p id="sub">Try a simulated station announcement.</p>
 <small id="awakeState" role="status" hidden></small>
+<div id="speechControls" hidden>
+<div id="levels" hidden>
+<div class="row"><small id="inputName"></small><strong id="levelLabel">Waiting for sound</strong></div>
+<meter id="levelBar" min="-80" max="0" value="-80" aria-label="Input level in dB"></meter></div>
+<div class="inputs">
+<label>Input mode<select id="speechProvider">
+<option value="local" id="localOption">Speaker · Local Whisper</option>
+<option value="browser">Browser speech</option>
+</select></label>
+<label>Language<select id="speechLanguage">
+<option value="en-IN">English</option><option value="hi-IN">हिन्दी</option>
+<option id="autoOption" value="auto">Auto</option></select></label></div>
+<label id="devices" hidden>Microphone<select id="device"><option value="">Default microphone</option></select></label>
+<small id="providerHint"></small>
+<label class="tick">Show temporary transcript<input id="debugSpeech" type="checkbox" autocomplete="off"></label>
+</div>
 <button id="start" class="primary" disabled>Loading…</button>
+<div id="clipTools" hidden>
+<button id="tryClip" class="subtle">Test sample audio</button>
+<button id="filePick" class="subtle">Open audio file</button>
+<input type="file" accept="audio/*" id="recording" hidden>
+</div>
 <button id="test" class="subtle"><i data-icon="type"></i>Test with text</button>
 </section>
 <section class="card recents">
 <div class="row"><h2>Recent announcements</h2><button id="all">View all <i data-icon="right"></i></button></div>
+<section id="transcriptPanel" hidden aria-label="Transcript debugger">
+<div class="row"><strong>What SUNO heard</strong><button id="clearSpeech">Clear &amp; hide</button></div>
+<small id="debugHint"></small>
+<p id="draftSpeech" dir="auto"></p>
+<div id="speechRows"></div>
+</section>
 <div id="events"></div>
-<div class="footnote"><i data-icon="shield"></i><span id="engine">Starting AWS Cedar…</span></div>
+<button class="footnote" id="trace"><i data-icon="shield"></i><span id="engine">Starting AWS Cedar…</span><i data-icon="right"></i></button>
 </section>
 </div>
 </section>

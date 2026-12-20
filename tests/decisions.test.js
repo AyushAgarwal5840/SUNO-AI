@@ -9,6 +9,11 @@ const trip=Object.freeze({...sample,platform:5});
 const check=(text,options)=>decide(cedar,policy,trip,text,options);
 
 for(const [phrase,platform] of [
+  ['Train number 12,952 is standing on platform number three.',3],
+  ['Train number twelve thousand nine hundred fifty two is standing on platform three',3],
+  ['Train number twelve thousand nine hundred and fifty-two platform 3',3],
+  ['गाड़ी क्रमांक बारह हज़ार नौ सौ बावन प्लेटफॉर्म नंबर तीन पर है।',3],
+  ['गाड़ी संख्या बारह हजार नौ सौ बावन प्लेटफॉर्म तीन',3],
   ['Train number one two nine five two now departs from platform twelve',12],
   ['Train 1 2 9 5 2 shifted from platform 5 to platform 12.',12],
   ['12952 has moved from platform 5 to 12',12],
@@ -24,6 +29,13 @@ for(const [phrase,platform] of [
 });
 
 for(const phrase of [
+  'Train number twelve thousand nine hundred fifty one platform three',
+  'गाड़ी क्रमांक बारह हज़ार नौ सौ इक्यावन प्लेटफॉर्म नंबर तीन',
+  'Train number 12,952 and train 12953 platform three',
+  'Train twelve thousand nine hundred fifty two and train twelve thousand nine hundred fifty one platform three',
+  'Train 12952 and train twelve thousand nine hundred fifty one platform three',
+  'Twelve thousand nine hundred fifty two passengers on platform three',
+  'Train number twelve thousand nine hundred fifty two zero platform three',
   'Train 12951 Mumbai Rajdhani platform 12',
   'Mumbai Rajdhani moves to platform twelve',
   'Train 12952 remains on platform 5',

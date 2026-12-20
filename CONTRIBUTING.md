@@ -2,17 +2,15 @@
 
 ## Preserve the original history
 
-The local repository already has a main branch. The handoff ZIP also includes a Git bundle for moving the repository to another machine. Use either the working repository or a clone of the bundle. Importing a plain source folder as a brand-new repository loses the original event history.
+Use the [team repository](https://github.com/AyushAgarwal5840/SUNO-AI) and preserve the original event history. Work from a clean clone and keep experiments on short-lived branches. Use your own Git identity. Do not commit microphone recordings, personal credentials or model binaries.
 
-```sh
-git clone SUNO-AI.bundle suno-team
-cd suno-team
+~~~sh
+git clone https://github.com/AyushAgarwal5840/SUNO-AI.git
+cd SUNO-AI
 git log --oneline
 npm ci --ignore-scripts
 npm test
-```
-
-When the captain is ready to publish, use an empty remote for this project. Push the existing main branch from the original working directory. A clone of the bundle already has a local origin, so use a new remote name such as team for the hosted repository. Invite teammates individually. Each teammate should clone that hosted repository and use their own Git identity.
+~~~
 
 ## Proposed ownership
 

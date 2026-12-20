@@ -16,25 +16,48 @@ export function holdScreen(onStatus,provider=navigator.wakeLock){
   return ()=>{ended=true;lock?.release().catch(()=>{});};
 }
 
-export function listen(language,onText,onStop){
+export function listen(language,onText,onStop,onProgress=()=>{},preview=()=>{}){
   const Recognition=window.SpeechRecognition || window.webkitSpeechRecognition;
   const recognizer=new Recognition();
   recognizer.lang=language;
   recognizer.continuous=true;
-  recognizer.interimResults=false;
-  let stopped=false;
-  const stop=(message)=>{
+  recognizer.interimResults=true;
+  let stopped=false,finishing=false,timer;
+  const stats={audio:false,speech:false,missing:0,finals:0};
+  const stop=(message,abort=true)=>{
     if(stopped)return;
     stopped=true;
-    recognizer.abort();
-    onStop(message);
+    clearTimeout(timer);
+    if(abort)recognizer.abort();
+    onStop(message,stats);
+  };
+  recognizer.onaudiostart=()=>{
+    if(stopped)return;
+    stats.audio=true;
+    if(!finishing)onProgress('Mic connected. Waiting for speech.');
+  };
+  recognizer.onspeechstart=()=>{
+    if(stopped)return;
+    stats.speech=true;
+    if(!finishing)onProgress('Speech detected. Transcribing…');
   };
   recognizer.onresult=({results,resultIndex})=>{
     for(let i=resultIndex;!stopped && i<results.length;i++){
-      if(!results[i].isFinal)continue;
+      if(!results[i].isFinal){
+        recognizer.onspeechstart();
+        preview(results[i][0]?.transcript??'',null,true,language);
+        continue;
+      }
       const {transcript,confidence}=results[i][0];
+      if(!transcript.trim())continue;
+      stats.finals++;
       // Missing microphone scores must never inherit the text demo's default.
-      if(!Number.isFinite(confidence))continue;
+      if(!Number.isFinite(confidence)){
+        stats.missing++;
+        preview(transcript,null,false,language);
+        onProgress('No confidence score. This transcript was discarded.');
+        continue;
+      }
       onText(transcript.trim(),confidence);
     }
   };
@@ -44,9 +67,19 @@ export function listen(language,onText,onStop){
     'no-speech':'No speech heard. Start again when ready.',
     'audio-capture':'No microphone detected. Check your input device.'
   }[error] || 'Speech input stopped. Try again or test with text.');
-  recognizer.onend=()=>stop('Speech session ended. Tap Start listening to resume.');
+  recognizer.onend=()=>stop('',false);
   recognizer.start();
-  return ()=>stop('');
+  // A trip or mode switch must discard pending speech. Only a user-initiated
+  // Stop may finish recognition into the same live session.
+  const cancel=()=>stop('');
+  cancel.finish=()=>{
+    if(stopped||finishing)return;
+    if(!recognizer.stop){cancel();return;}
+    finishing=true;
+    timer=setTimeout(()=>stop('Speech service timed out.'),4000);
+    try{recognizer.stop();}catch{stop('Speech service stopped unexpectedly.');}
+  };
+  return cancel;
 }
 
 let ctx;

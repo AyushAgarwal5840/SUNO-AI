@@ -1,6 +1,7 @@
 // Preserve direction when a recognizer splits a word or varies the Hindi spelling.
 export function railwayPhrases(text){
-  return text.replace(/\bplat form\b/g,'platform')
+  return text.replace(/\bplat(?:e)? form\b/g,'platform')
+    .replace(/(platform|प्लेटफॉर्म)\s*(number |no |नंबर |संख्या )?0 ([1-9])(?=\s|$)/gu,'$1 $3')
     .replace(/प्लेट\s*फ[़]?(?:ॉ|ा)र्म/gu,'प्लेटफॉर्म')
     .replace(/के स्थान पर|की बजाय|के बदले/g,'की जगह')
     .replace(/\bin lieu of\b/g,'instead of')

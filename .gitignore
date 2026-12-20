@@ -13,3 +13,5 @@ coverage/
 *.zip
 
 dist/
+.local-speech/
+__pycache__/

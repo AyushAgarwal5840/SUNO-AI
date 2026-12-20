@@ -18,16 +18,26 @@ npm start
 
 2. Open **http://127.0.0.1:4173** in a modern browser. Select **Start demo**. Train 12951 passes silently. A repeated fog delay stays quiet. A Hindi announcement switches train 12952 from platform 5 to 12. Open the history rows to inspect the transcript and AWS Cedar decision.
 3. **Test with text** evaluates your own sentence without changing the active trip. Try “Train one two nine five two is now boarding on platform twelve.”
-4. **Edit trip** to set your own train, then choose **Live mic** and **Start listening**. Set input language in Settings. Approve microphone access only where permitted. Keep the tab visible. You can request a screen wake lock when starting the microphone.
+4. **Edit trip** to set your own train, then choose **Live mic** and **Start listening**. Set the language under Live mic. Approve microphone access only where permitted. Keep the tab visible. You can request a screen wake lock when starting the microphone.
 
 For the no-server demo, run `npm run build` and open `dist/index.html`. The standalone page embeds its image, app code, Cedar WebAssembly engine and policy. Use localhost or HTTPS for microphone testing. Run `npm run demo` for a terminal trace with the browser’s default delay setting. The initial history is printed separately from the three replay decisions. Set PORT if 4173 is in use.
 
+## Test a phone speaker
+
+On Windows x64 with Python 3.10+ and Node.js 22+, double-click **Start-SUNO.cmd**. It prepares the local recognizer and starts http://127.0.0.1:4180/. Alternatively, run `npm run setup:speech` before `npm start`. The first installation downloads about 200 MB. The default demo works without this step.
+
+1. In **Live mic**, choose **Speaker · Local Whisper** and **English**. With the sample trip 12952 on platform 5, select **Test sample audio**. It runs local transcription and Cedar without changing the trip.
+2. Enable **Show temporary transcript** for a test. Select **Start listening → Enable microphone**. Wait for the microphone name and input level. Play a single announcement from another device, pause for two seconds and check **What SUNO heard**. Press **Stop listening** to finish the last clip. The temporary panel clears after 90 seconds or when the page is hidden.
+3. For an independent test use **Open audio file**. See the [speaker guide](docs/SPEECH.md) for troubleshooting, limits and `npm run test:audio`. If local recognition is unavailable, select **Browser speech** for direct voice. The browser provider may process speech remotely.
+
+The interface adapts to small screens. Local Whisper runs on the computer serving the page. A phone playing audio is a test source. A second device cannot open the laptop's loopback address.
+
 ## How the alert works
 
-1. The browser speech recognizer supplies final transcripts. Demo mode replays synthetic text and never starts the microphone.
+1. Local Whisper or browser speech supplies final transcripts. Demo mode replays synthetic text and never starts the microphone.
 2. The parser recognizes selected English and Hindi railway phrases for one train. A small set of direct safety instructions can qualify without a train number. It cannot recognize every emergency.
 3. **AWS Cedar** evaluates the [interruption policy](aws/interrupt.cedar) locally. Only an allow decision triggers an interruption. Emergency instructions bypass trip matching and delay preferences. Platform changes, boarding and cancellations are critical. Delay and departure updates are important and update the screen silently unless enabled in Settings. Informational and irrelevant decisions stay quiet. Sleep mode overrides the app’s sound and vibration preferences for critical and emergency alerts.
-4. Speech confidence of 0.72–1 qualifies for normal processing. From 0.50 to below 0.72, relevant updates appear as unconfirmed without changing the trip or interrupting. Lower, missing or invalid microphone scores are ignored. Confidence comes from the browser and does not guarantee accuracy.
+4. Speech confidence of 0.72–1 qualifies for normal processing. From 0.50 to below 0.72, relevant updates appear as unconfirmed without changing the trip or interrupting. Lower, missing or invalid microphone scores are ignored. SUNO uses a local token likelihood heuristic or the browser score. Neither guarantees accuracy.
 5. Unchanged trip facts stay quiet. Within the last 60 records, matching safety instructions repeated within 60 seconds stay quiet even with changes in punctuation or courtesy words. A changed fact takes precedence over similarity.
 6. Each history holds up to 60 records in tab memory. A separate trip change log keeps source text, time, confidence and old and new values for confirmed changes. A new live trip replaces its log. Replaying resets the demo. Refreshing clears both.
 
@@ -36,7 +46,8 @@ For the no-server demo, run `npm run build` and open `dist/index.html`. The stan
 Open **Privacy & connectivity** at the bottom of the page for the current browser connection hint and data handling details. An online signal does not guarantee the speech service is reachable.
 
 - **In this tab** SUNO parses final transcripts, checks Cedar policy, builds the timeline and answers questions. Live listening drops low-confidence results. For irrelevant, unclear and repeated live results, History keeps the reason, time and decision metadata but discards the transcript. Relevant unconfirmed records can keep their text for review. Demo transcripts remain visible. There is no account, database, third-party analytics or rail status feed.
-- **Browser speech** may send microphone audio to a speech provider. SUNO stores no raw audio. The recognizer starts directly without a separate audio stream. SUNO does not apply microphone noise suppression or guarantee offline recognition. There is no audio queue or automatic microphone restart.
+- **Local Whisper** sends short audio windows to the same computer over loopback and removes temporary transcript files after use. Stopping finishes the last queued clip. Hiding the page cancels listening.
+- **Browser speech** may send microphone audio to a speech provider. SUNO stores no raw audio. The recognizer starts directly without a separate audio stream. The browser controls its processing and might require a network connection.
 - **Offline use** works for the loaded demo, text tests, trip history and assistant. Use the standalone build to open the app without the server. A connection change never replays an alert. If recognition stops, restart listening manually when ready.
 - **Sharing is off by default.** Family and crowd sharing need separate consent. Only future confirmed live railway changes, including muted delays, enter an enabled channel’s queue. Each tab holds up to 60 pending updates per channel. Reconnecting retries delivery with the same sequence numbers. A full queue counts skipped new updates. Stopping a channel clears its queue.
 
@@ -85,7 +96,7 @@ Each changed delay counts once, including reductions. A repeated delay does not 
 
 ## Limits to explain in the demo
 
-Speech recognition is the AI component. Extraction is a constrained grammar, so it can miss noisy, incomplete, mixed-language or split announcements. Speech providers may transmit or process audio remotely. SUNO does not save raw audio. Browser support and reported confidence vary. Recognition ends when the tab is hidden or the browser ends the session. A wake lock can fail. Silent mode, headphones and power saving can affect alerts. The initial train, clock, fog, platform and delays are sample data. Always check with railway staff. This prototype is unsuitable as the only way to wake a sleeping passenger.
+Speech recognition is the AI component. Extraction is a constrained grammar, so it can miss noisy, incomplete, mixed-language or split announcements. The optional browser speech provider may process audio remotely. SUNO does not save raw audio. Browser support and reported confidence vary. Recognition ends when the tab is hidden or the browser ends the session. A wake lock can fail. Silent mode, headphones and power saving can affect alerts. The initial train, clock, fog, platform and delays are sample data. Always check with railway staff. This prototype is unsuitable as the only way to wake a sleeping passenger.
 
 ## Team and submission
 

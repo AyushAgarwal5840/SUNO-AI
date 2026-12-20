@@ -10,23 +10,23 @@ function moduleURL(file) {
     "from '"+moduleURL(resolve(dirname(file),path))+"'");
   return 'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
 }
-export function build(){
+export function build(local=false){
   const vendor='node_modules/@cedar-policy/cedar-wasm/web/cedar_wasm';
   const js=`import init,* as cedar from '${moduleURL(vendor+'.js')}';
     import {mount} from '${moduleURL('public/app.js')}';
     try{
       const bytes=Uint8Array.from(atob('${base64(vendor+'_bg.wasm')}'),c=>c.charCodeAt(0));
       await init({module_or_path:bytes});
-      mount(cedar,${JSON.stringify(read('aws/interrupt.cedar'))},${JSON.stringify(read('docs/Apache-2.0.txt'))});
+      mount(cedar,${JSON.stringify(read('aws/interrupt.cedar'))},${JSON.stringify(read('docs/Apache-2.0.txt'))},${Boolean(local)});
     }catch(err){
       document.getElementById('status').textContent='Listener unavailable';
       document.getElementById('sub').textContent=err.message;
       document.getElementById('engine').textContent='Monitoring is off';
       console.error(err);
     }`;
-  const css=read('public/view/theme.css').replaceAll('url("winter.png")','var(--art)');
+  const css=read('public/view/theme.css').replace('url("winter.png")',()=>'url("data:image/png;base64,'+base64('public/assets/winter.png')+'")');
   return read('public/index.html')
-    .replace('/* STYLES */',()=>':root{--art:url("data:image/png;base64,'+base64('public/assets/winter.png')+'")}'+css)
+    .replace('/* STYLES */',()=>css)
     .replace('/* BOOT */',()=>js);
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){

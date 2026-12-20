@@ -12,6 +12,8 @@ import {speakAlert,stopSpeech} from './audio/speech.js';
 import {historyRecord} from '../core/privacy.js';
 import {watchConnection} from './sync.js';
 import {setupSharing} from './sharing.js';
+import {transcriptPanel} from './view/transcript.js';
+import {stationListen,checkRecording} from './audio/station.js';
 import {privacyHTML} from './view/privacy.js';
 
 const $=id=>document.getElementById(id);
@@ -46,11 +48,12 @@ function showEvent(item,urgent=false){
     (prefs.hi?'गोपनीयता के लिए मूल पाठ नहीं रखा गया।':'Transcript discarded for privacy.'):item.text;
   const label=item.event.kind==='emergency'?'Safety notice':item.profile==='railway'?
     'Train '+(item.event.train||'unknown'):profiles[item.profile].label+' · Experimental';
-  show((item.source==='Demo'?'Demo · ':item.source==='Text'?'Text test · ':'')+title,
+  show((item.source==='Demo'?'Demo · ':item.source==='Text'?'Text test · ':item.source==='Recording'?'Audio test · ':'')+title,
     '<h3 class="big" id="instruction" lang="'+lang+'">'+safe(message)+'</h3><p role="status" id="speechStatus" lang="'+lang+'" hidden></p>'+
     '<p><span lang="'+lang+'">'+safe(detail)+'</span> · '+safe(label)+' · '+safe(item.time)+' · '+safe(item.urgency)+' · '+safe(item.tier)+' confidence'+
     '</p><blockquote dir="auto" lang="'+(/[ऀ-ॿ]/.test(transcript)?'hi':'en')+'">'+safe(transcript)+'</blockquote><p><strong>AWS Cedar · '+(item.allow?'Allow':'Deny')+
-    '</strong> — '+safe(item.reason)+'</p><button id="ack" class="primary" lang="'+lang+'">'+
+    '</strong> — '+safe(item.reason)+'</p>'+
+    '<button id="ack" class="primary" lang="'+lang+'">'+
     (prefs.hi?(urgent?'समझ गया':'बंद करें'):(urgent?'Got it':'Close'))+'</button>',urgent,lang);
   $('ack').onclick=dismiss;
   if(urgent && item.allow){
@@ -65,7 +68,7 @@ function list(id,items){
   const list=$(id);
   list.replaceChildren();
   if(!items.length){
-    list.innerHTML='<p class="empty">No announcements here yet.</p>';
+    list.innerHTML='<p class="empty">No announcements here yet. Start listening to check the next update. Open a result to see why it was kept or filtered.</p>';
     return;
   }
   for(const item of items){
@@ -80,8 +83,43 @@ function list(id,items){
   }
 }
 
-export function mount(engine,policy,license){
+export function mount(engine,policy,license,local=false){
   draw();
+  const debug=transcriptPanel($);
+  const provider=$('speechProvider');
+  const languageField=$('speechLanguage');
+  let fileController=null;
+  const useLocal=()=>provider.value!=='browser';
+  const language=()=>useLocal()&&languageField.value==='auto'?'auto':prefs.language;
+  $('localOption').disabled=!local;
+  $('localOption').hidden=!local;
+  provider.value=local?'local':'browser';
+  languageField.value=prefs.language;
+  languageField.onchange=()=>{
+    if(languageField.value!=='auto')prefs.language=languageField.value;
+    idle();
+  };
+  function level(db,peak,name){
+    $('levels').hidden=false;
+    $('inputName').textContent=name||'Mic';
+    $('levelBar').value=db;
+    $('levelLabel').textContent=peak>.985?'Too loud':db< -58?'Quiet · '+db+' dB':'Sound · '+db+' dB';
+  }
+  async function devices(){
+    if(!local||!navigator.mediaDevices?.enumerateDevices)return;
+    try{
+      const inputs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default');
+      const id=$('device').value;
+      $('device').replaceChildren(new Option('Default microphone',''),...inputs.map((d,i)=>new Option(d.label||'Input '+(i+1),d.deviceId)));
+      if(inputs.some(d=>d.deviceId===id))$('device').value=id;
+      $('devices').hidden=!useLocal()||!inputs.length;
+    }catch{/* Browser may hide device names before the first grant. */}
+  }
+  devices();
+  navigator.mediaDevices?.addEventListener?.('devicechange',devices);
+  const languageLabel=()=>language()==='auto'?'Hindi and Indian English':language()==='hi-IN'?'Hindi':'Indian English';
+  let finishing=false;
+  provider.onchange=()=>{debug.off();languageField.value=prefs.language;devices();idle();};
   const fresh=trip=>({trip,items:[],changes:[],order:0,sleepId:0,sleepStart:0});
   const demo=fresh({...sample}), live=fresh({...sample,platform:5});
   const experimental=fresh({train:''});
@@ -96,7 +134,7 @@ export function mount(engine,policy,license){
     $('offline').hidden=online;
     const label=$('connection');
     if(label)label.textContent=online?'Browser reports online. Speech service availability is unknown.':
-      'Browser reports offline. Live speech may be unavailable.';
+      'Browser reports offline. Local Whisper can still run on the desktop server.';
   }
   watchConnection(window,online=>{
     showConnection(online);
@@ -143,7 +181,7 @@ export function mount(engine,policy,license){
     $('platform').textContent=t.platform?String(t.platform).padStart(2,'0'):'—';
     $('departure').textContent=t.cancelled?'—':expected(t);
     $('oldTime').textContent=(t.minutes||t.departure)&&!t.cancelled?t.scheduled:'';
-    $('delay').innerHTML=t.cancelled?'Cancelled':t.boarding?'Boarding':t.minutes?icon(t.fog?'fog':'clock')+duration(t.minutes)+' late':'Watching';
+    $('delay').innerHTML=t.cancelled?'Cancelled':t.boarding?'Boarding':t.minutes?icon(t.fog?'fog':'clock')+duration(t.minutes)+' late':simulated?'Watching':running?'Listening':'Mic off';
     $('demoBadge').hidden=!simulated;
     $('notice').textContent=simulated?'Simulated journey · No live railway data':keywords?'Experimental · Verify with staff':'Verify updates with station staff';
     $('scope').textContent=(simulated?'Demo trip':keywords?'Experimental':'Your trip')+' · '+subject()+' · Last 60 announcements in this session';
@@ -154,7 +192,21 @@ export function mount(engine,policy,license){
     list('events',session.items.slice(0,3));
     list('records',session.items.filter(i=>filter==='everything'||(filter==='matches')===(i.applies||i.allow)));
     $('engine').textContent='Filtered on this device with AWS Cedar';
-    $('start').disabled=false;
+    $('speechControls').hidden=simulated;
+    provider.disabled=running||!!fileController;
+    languageField.disabled=provider.disabled;
+    $('device').disabled=provider.disabled;
+    $('autoOption').disabled=!useLocal();
+    $('autoOption').hidden=!useLocal();
+    $('devices').hidden=!useLocal()||!($('device').options?.length>1);
+    $('debugSpeech').disabled=running;
+    $('clipTools').hidden=simulated||!local||running;
+    $('tryClip').disabled=$('filePick').disabled=!!fileController;
+    const unavailable=!simulated && useLocal() && !local;
+    $('providerHint').textContent=useLocal()?
+      'For station or phone speakers. Processing stays on this computer. Pause for 2 seconds after the announcement.':
+      'For direct speech. Your browser may send audio to its provider.'+(!local?' Use the desktop server with Whisper for speaker audio.':'');
+    $('start').disabled=unavailable||finishing||!!fileController;
     $('start').innerHTML=running?icon('stop')+(simulated?'Stop demo':'Stop listening'):simulated?icon('play')+'Start demo':icon('mic')+'Start listening';
     document.body.classList.toggle('running',running);
     document.body.classList.toggle('accessible',prefs.accessible);
@@ -162,14 +214,17 @@ export function mount(engine,policy,license){
   }
   function idle(message){
     releaseScreen?.();releaseScreen=null;
+    $('levels').hidden=true;
     $('awakeState').hidden=true;
-    running=false;cancel=null;
+    running=false;finishing=false;cancel=null;
     $('status').textContent='Ready to listen';
     $('sub').textContent=message||(session===demo?'Try a simulated station announcement.':'Keep this page open while listening.');
     render();
   }
   function stop(){
+    fileController?.abort();fileController=null;
     cancel?.();
+    debug.off();
     idle();
   }
   function select(next){
@@ -202,14 +257,90 @@ export function mount(engine,policy,license){
     function schedule(ms){const handle=setTimeout(tick,ms);cancel=()=>clearTimeout(handle);}
     schedule(900);
   }
+  $('trace').onclick=()=>{
+    const rows=session.items.slice(0,5).map(item=>'<li><b class="'+(item.allow?'granted':'denied')+'">'+(item.allow?'ALLOW':'DENY')+'</b> '+safe(item.reason)+'<small>'+safe(item.time)+' · '+safe(item.source)+' · '+safe(item.urgency)+'</small></li>').join('');
+    show('AWS Cedar decisions','<p>Policy evaluated locally with Cedar '+safe(engine.getCedarVersion())+' in WebAssembly. Most recent first.</p><ul class="decisions">'+(rows||'<li>Waiting for the first announcement.</li>')+'</ul><details><summary>View active policy</summary><pre>'+safe(policy)+'</pre></details>');
+  };
+  async function audioTest(file,sampleClip=false){
+    if(fileController||running||!local||session===demo)return;
+    const controller=new AbortController();
+    fileController=controller;
+    $('status').textContent='Checking recording…';
+    $('sub').textContent='Local Whisper is transcribing this clip. Your trip stays unchanged.';
+    render();
+    try{
+      const result=await checkRecording(file,sampleClip?'en-IN':language(),controller.signal);
+      if(controller.signal.aborted)return;
+      if(!result.text||!Number.isFinite(result.confidence))throw Error('No scored words. Try a clearer clip or another language.');
+      const item=decide(engine,policy,session.trip,result.text,{...options(),confidence:result.confidence});
+      fileController=null;
+      idle('Audio test complete. Your trip and history are unchanged.');
+      showEvent({...item,text:result.text,time:clock(),source:'Recording',confidence:result.confidence},false);
+    }catch(error){
+      if(!controller.signal.aborted){fileController=null;idle(error.message);}
+    }
+  }
+  $('filePick').onclick=()=>$('recording').click();
+  $('recording').onchange=()=>{
+    const file=$('recording').files[0];
+    $('recording').value='';
+    if(file)audioTest(file);
+  };
+  $('tryClip').onclick=async()=>{
+    if(running||fileController||!local||session===demo)return;
+    const controller=new AbortController();
+    fileController=controller;
+    render();
+    try{
+      const response=await fetch('/sample.flac',{signal:controller.signal});
+      if(!response.ok)throw Error();
+      const clip=await response.blob();
+      if(controller.signal.aborted)return;
+      fileController=null;
+      await audioTest(clip,true);
+    }catch{
+      if(!controller.signal.aborted){fileController=null;idle('Sample unavailable. Open a recording instead.');}
+    }
+  };
   function begin(){
-    if(!supported){idle('Speech recognition unavailable here. Try Chrome or test with text.');return;}
-    show('Start live listening?', '<p>Listening for <strong>'+safe(subject())+'</strong> in '+(prefs.language==='hi-IN'?'Hindi':'Indian English')+'.</p><p>Your browser may send microphone audio to its speech provider. This tab keeps up to 60 records and a trip change log with source text. Unrelated, unclear and repeated transcript text is discarded. Reload to clear history. Use only where permitted.</p><p>Keep this tab visible and the screen unlocked. Alerts can be missed. Confirm updates with staff.</p>'+(prefs.sleep?'<p><strong>Sleep mode overrides muted sound and vibration for critical and emergency alerts.</strong> Keep this tab open and visible.</p>':'')+'<label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.sleep?'checked disabled':prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
+    if(!useLocal()&&!supported){idle('Speech recognition unavailable here. Try Chrome or test with text.');return;}
+    if(useLocal()&&!local){idle('Local speech is unavailable.');return;}
+    const disclosure=useLocal()?'Local Whisper processes short clips on this computer. SUNO keeps audio in memory and deletes temporary transcript files after processing.':'Your browser may send microphone audio to its speech provider.';
+    const warning=$('debugSpeech').checked?'<p><strong>Temporary transcript on.</strong> Drafts and filtered speech are visible here. The last eight results clear 90 seconds after stopping or when you leave this tab. Use only with a test recording.</p>':'';
+    show('Start live listening?', '<p>Listening for <strong>'+safe(subject())+'</strong> in '+languageLabel()+'.</p><p>'+disclosure+' History keeps up to 60 entries and a trip log. Filtered text stays out of History. Reload to clear.</p>'+warning+'<p>Use only where permitted. Keep this tab visible and unlocked. Verify updates with staff.</p>'+(prefs.sleep?'<p><strong>Sleep mode overrides muted sound and vibration for critical and emergency alerts.</strong> Keep this tab open and visible.</p>':'')+'<label class="tick">Keep screen awake while listening<input id="awake" type="checkbox" '+(prefs.sleep?'checked disabled':prefs.awake?'checked':'')+'></label><p>Uses extra battery on supported devices.</p><button id="go" class="primary">Enable microphone</button>');
     $('go').onclick=()=>{
       if(!prefs.sleep)prefs.awake=$('awake').checked;
       dismiss();enableTone();
       try{
-        cancel=listen(prefs.language,(raw,c)=>receive(raw,'Mic',c),idle);
+        let saved=0,alerts=0,low=0;
+        const progress=message=>{$('sub').textContent=message;if(message.startsWith('Mic connected'))devices();};
+        debug.clear();
+        const startSpeech=useLocal()?stationListen:listen;
+        cancel=startSpeech(language(),(raw,c,detected)=>{
+          const item=receive(raw,'Mic',c);
+          debug.show(raw,c,false,detected||language(),item?(item.allow?'Alert · ':'Filtered · ')+item.reason:'Low confidence');
+          if(item){
+            saved++;
+            if(item.allow)alerts++;
+          }else if(running){
+            low++;
+            progress('Low confidence. This transcript was discarded.');
+          }
+        },(message,stats)=>{
+          const reasons=[];
+          if(message)reasons.push(message);
+          if(stats.finals){
+            reasons.push(saved+' saved in History · '+alerts+' alerts.');
+            if(low)reasons.push(low+' discarded for low confidence.');
+            if(stats.missing)reasons.push(stats.missing+' without a confidence score.');
+          }else if(!message){
+            reasons.push(stats.speech?'Speech detected, but no final transcript returned.':
+              stats.audio?'Mic connected, but no speech detected. Check the input device and volume.':
+              'No microphone input confirmed. Check microphone access.');
+          }
+          debug.finish();
+          idle(reasons.join(' '));
+        },progress,debug.show,level,$('device').value);
         if(session===live && prefs.sleep){
           session.sleepId++;
           session.sleepStart=session.order;
@@ -220,16 +351,24 @@ export function mount(engine,policy,license){
           $('awakeState').textContent=message;
         });
         $('status').textContent=(prefs.sleep?'Sleep mode · ':'')+'Listening for '+subject();
-        $('sub').textContent='Keep this tab open and your screen unlocked.';
+        $('sub').textContent='Connecting to microphone… Keep this tab visible.';
         render();
       }catch{idle('Microphone unavailable. Check permission or try text.');}
     };
   }
-  $('start').onclick=()=>running?stop():session===demo?play():begin();
+  $('start').onclick=()=>{
+    if(!running)return session===demo?play():begin();
+    if(!cancel?.finish)return stop();
+    finishing=true;
+    $('start').disabled=true;
+    $('status').textContent='Finishing transcription…';
+    cancel.finish();
+  };
   $('live').onclick=()=>select(activeLive());
   $('demo').onclick=()=>select(demo);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden && running && session!==demo){
+    if(document.hidden)debug.off();
+    if(document.hidden && (running||fileController) && session!==demo){
       stop();idle('Stopped when the page was hidden. Start listening again.');
     }
   });
@@ -275,8 +414,8 @@ export function mount(engine,policy,license){
     };
   };
   function help(){
-    show('How it works','<p><strong>1. Try the demo.</strong> Seven seconds of scripted transcripts show a similar train, a repeat and a Hindi platform change. Each replay resets the demo.</p><p><strong>2. Edit your trip.</strong> Check the five-digit number, then select Live mic. Use Settings for Hindi or English speech.</p><p><strong>3. Keep the page open.</strong> SUNO checks final transcripts for your train. AWS Cedar decides whether to interrupt you. Open a history row to see why.</p><p>This prototype can miss or misread speech. Always verify updates with station staff.</p><button class="primary" id="credits">Credits and software licence</button>');
-    $('credits').onclick=()=>show('Credits','<p>AWS Cedar '+safe(engine.getCedarVersion())+' · Apache 2.0 · Cedar contributors. Built with OpenAI Codex and OpenAI image generation.</p><pre style="white-space:pre-wrap">'+safe(license)+'</pre>');
+    show('How it works','<p><strong>1. Try the demo.</strong> Seven seconds of scripted transcripts show a similar train, a repeat and a Hindi platform change. Each replay resets the demo.</p><p><strong>2. Edit your trip.</strong> Check the five-digit number, then select Live mic. Pick English or Hindi. For phone playback use Speaker mode, select the laptop microphone, then play the clip. A level meter shows what reaches SUNO.</p><p><strong>3. Keep the page open.</strong> SUNO checks final transcripts for your train. AWS Cedar decides whether to interrupt you. Open a history row to see why.</p><p>This prototype can miss or misread speech. Always verify updates with station staff.</p><button class="primary" id="credits">Credits and software licence</button>');
+    $('credits').onclick=()=>show('Credits','<p>AWS Cedar '+safe(engine.getCedarVersion())+' · Apache 2.0 · Cedar contributors. Local speech uses whisper.cpp and OpenAI Whisper when installed. Built with OpenAI Codex and OpenAI image generation.</p><pre style="white-space:pre-wrap">'+safe(license)+'</pre>');
   }
   $('help').onclick=help;
   $('settings').onclick=()=>{
@@ -286,6 +425,7 @@ export function mount(engine,policy,license){
       const changed=prefs.profile!==next.profile || prefs.target!==next.target;
       stop();
       Object.assign(prefs,next);
+      languageField.value=prefs.language;
       if(changed){
         experimental.items=[];
         session=activeLive();

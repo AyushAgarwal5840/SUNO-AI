@@ -33,8 +33,9 @@ nav .selected svg{color:var(--orange);stroke-width:2.5}
 .round:hover,#help:hover{color:var(--accent)}
 .ticket,.card{border-radius:24px;border:1px solid var(--line);overflow:hidden;box-shadow:0 3px 7px #39280e04}
 .ticket,#log{margin-top:32px}
-.ticket{background:linear-gradient(90deg,#ffedcf 0%,#ffedcfe6 21%,#ffedcfaa 34%,#fff0ce00 58%),url("winter.png") center 54%/cover;border-color:#efdcbf;position:relative}
-.ticketBody{padding:32px 38px;max-width:57%}
+.ticket{background:#ffedcf url("winter.png") center 54%/cover;border-color:#efdcbf;position:relative}
+.ticket::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#ffedcf 0%,#ffedcfe6 21%,#ffedcfaa 34%,#fff0ce00 58%)}
+.ticketBody{position:relative;padding:32px 38px;max-width:57%}
 .trainline{font-size:15px;letter-spacing:1px;font-weight:700;gap:8px}
 .trainline .icon{width:21px;height:21px}
 #demoBadge{font-size:12px;font-weight:600;letter-spacing:.1px;border-radius:7px;padding:4px 9px;background:#fff8e8b8;border:1px solid #d9b98799;margin-left:5px;color:#765126}
@@ -61,15 +62,26 @@ h2{font-weight:650;font-size:21px;letter-spacing:-.035em}
 .visual{height:130px;display:grid;place-items:center;position:relative;margin:4px 0}
 #waves{display:flex;justify-content:space-between;align-items:center;width:100%;position:absolute}
 #waves b{background:#fa7a3b;border-radius:3px;width:3px;transform-origin:center}
-.mic{border-radius:50%;width:76px;height:76px;display:grid;place-items:center;color:white;background:linear-gradient(155deg,#ff833e,#f0521b);position:relative;box-shadow:0 5px 14px #db51182b,0 0 0 11px #ffede3,0 0 0 21px #fff7f0}
-.mic svg{width:35px;height:35px;stroke-width:1.9}
+.mic-disc{border-radius:50%;width:76px;height:76px;display:grid;place-items:center;color:white;background:linear-gradient(155deg,#ff833e,#f0521b);position:relative;box-shadow:0 5px 14px #db51182b,0 0 0 11px #ffede3,0 0 0 21px #fff7f0}
+.mic-disc svg{width:35px;height:35px;stroke-width:1.9}
 .running #waves b{animation:listen .75s ease-in-out infinite alternate}
-.running .mic{animation:pulse 1.2s infinite alternate}
+.running .mic-disc{animation:pulse 1.2s infinite alternate}
 @keyframes listen{from{transform:scaleY(.4)}to{transform:scaleY(1.55)}}
 @keyframes pulse{to{box-shadow:0 0 0 14px #ffe7dc,0 0 0 25px #fff3eb}}
 h3{font-size:23px;line-height:1.25;letter-spacing:-.035em;font-weight:650}
 p,small{color:var(--sub);font-size:14px;line-height:1.55}
 #sub{margin:5px auto 20px;max-width:min(100%,390px);overflow-wrap:anywhere}
+#speechControls{width:min(100%,370px);margin:0 auto 16px;text-align:left}
+#speechControls small,#debugHint{display:block;margin:6px 0;font-size:13px}
+#speechControls .tick{gap:10px}
+#speechControls input{flex:none}
+#transcriptPanel{margin-top:16px;padding:15px;border-radius:16px;background:#fff7ed;border:1px solid #f4ddc3;overflow-wrap:anywhere}
+#clearSpeech{color:var(--accent);font-size:13px}
+#draftSpeech{font-style:italic}
+#speechRows{max-height:240px;overflow:auto}
+#speechRows>div{border-top:1px solid #f4ddc3;padding:9px 0}
+#speechRows p{color:var(--ink);white-space:pre-wrap}
+#speechRows small{color:#8c370f;font-weight:600;font-size:12px}
 #awakeState{margin:-10px auto 14px;font-size:13px;color:#745029}
 .primary{background:var(--ink);color:#fff;border-radius:14px;font-size:15px;padding:14px 22px;min-height:49px;width:100%}
 .primary:hover{color:#fff;background:#393733}
@@ -132,20 +144,21 @@ blockquote{margin:15px 0;background:var(--cream);padding:16px;border-radius:12px
   .wrap{width:min(94%,640px)}.panels{grid-template-columns:1fr}.bar{height:65px}
   nav{gap:20px}nav button{font-size:14px}#help span{display:none}.tools{gap:14px}
   .ticketBody{max-width:80%;padding:24px}.ticket{background-position:63% center}
-  .ticket{background-image:linear-gradient(90deg,#ffedcf 10%,#ffedcfde 47%,#fff0ce00 85%),url("winter.png")}
+  .ticket::before{background-image:linear-gradient(90deg,#ffedcf 10%,#ffedcfde 47%,#fff0ce00 85%)}
   .stats>div{padding:0 13px}#edit{right:14px;top:14px}.ticket,#log{margin-top:20px}
 }
 @media(max-width:580px){
   .wrap{width:92%}.brand{font-size:20px;gap:3px}.brand svg{width:26px;margin-right:3px}
   .bar{height:60px}nav{position:static;transform:none;gap:14px}nav svg.icon,#help{display:none}
   .tools .round{width:34px;height:34px}.tools svg{width:17px}
-  .ticket{background-size:100% 100%,auto 100%;background-position:center,66% 50%;border-radius:19px;background-image:linear-gradient(0deg,#ffedcfee 0%,#ffedcfed 20%,#ffedcf00 45%,#ffedcfc9 71%,#ffedcf 100%),url("winter.png")}
+  .ticket{background-size:auto 100%;background-position:66% 50%;border-radius:19px}
+  .ticket::before{background-image:linear-gradient(0deg,#ffedcfee 0%,#ffedcfed 20%,#ffedcf00 45%,#ffedcfc9 71%,#ffedcf 100%)}
   .ticketBody{max-width:100%;padding:18px}.trainline{font-size:14px}.route{font-size:14px;gap:8px}
   h1{font-size:clamp(25px,7.1vw,34px);margin:8px 0 4px}#edit{font-size:12px;padding:8px 10px}
   .stats{margin-top:100px;justify-content:space-between;font-size:12px}
   .stats strong{font-size:18px;gap:4px;margin-top:0}.stats s{font-size:12px}#delay{font-size:15px}
   .stats>div{padding:0 8px}.panels{margin-top:14px}.card{padding:18px;border-radius:19px}
-  #waves b{width:2px}.visual{height:114px}.mic{width:63px;height:63px}.mic svg{width:29px;height:29px}
+  #waves b{width:2px}.visual{height:114px}.mic-disc{width:63px;height:63px}.mic-disc svg{width:29px;height:29px}
   h2{font-size:18px}h3{font-size:21px}.event small{font-size:13px}.event b{font-size:14px}
   footer{justify-content:center;text-align:center}
 }
@@ -181,6 +194,7 @@ body.accessible{--ink:#101010;--sub:#343434;--accent:#822900;--line:#848484;--cr
 .accessible .event .copy{min-width:55%}
 .accessible .switch button{font-size:16px}
 .accessible .ticket{background:#fff4dc;border-color:#744907}
+.accessible .ticket::before{display:none}
 .accessible .ticketBody{max-width:100%}
 .accessible .stats{gap:15px;margin-top:20px;font-size:17px}
 .accessible .stats>div{padding:0;border:0}
@@ -205,4 +219,73 @@ body.accessible{--ink:#101010;--sub:#343434;--accent:#822900;--line:#848484;--cr
   .accessible .switch{flex-wrap:wrap}
   .accessible #journeyFacts{gap:12px}
   .accessible .switch button{padding:6px}
+}
+.inputs{display:grid;gap:10px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.inputs select{padding:10px 6px;font-size:14px}
+#devices{margin-top:10px}
+#device{font-size:14px}
+#levels{padding:4px 12px 10px;background:#f4f8f3;border-radius:12px;margin-bottom:12px}
+#levels .row{min-height:26px}
+#levelLabel{font-size:12px;color:#166046;white-space:nowrap}
+#inputName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#levelBar{width:100%;height:15px;accent-color:#198564;display:block}
+#clipTools{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}
+#clipTools button{margin:14px 0 0;color:var(--accent);font-weight:600}
+#trace{justify-content:flex-start;border-radius:0;text-align:left}
+#trace svg:last-child{margin-left:auto}
+.decisions{list-style:none;padding:0}
+.decisions li{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.decisions b{display:inline-block;font-size:12px;border-radius:6px;padding:4px 7px;margin-right:6px}
+.decisions .granted{background:#e3f5e9;color:#116142}
+.decisions .denied{background:#f1efeb;color:#595956}
+.decisions small{display:block;margin-top:4px;font-size:12px}
+#content pre{font-size:12px;white-space:pre-wrap}
+#content summary{cursor:pointer;color:var(--accent);font-weight:600}
+#content blockquote{max-height:30vh;overflow:auto}
+#speechControls .tick{font-size:13px}
+#speechControls select{max-width:100%}
+#speechControls{margin-bottom:10px}
+#status{font-size:21px}
+#sub{margin-bottom:12px}
+#start .icon{width:19px;height:19px;flex:0 0 19px}
+#start .stop,#start .play{width:15px;height:15px}
+#start{margin-top:0}
+.visual{height:110px}
+.listen .row,.recents .row{flex-wrap:wrap}
+.listen:has(#speechControls:not([hidden])) .visual{height:84px}
+.listen:has(#speechControls:not([hidden])) .mic-disc{width:54px;height:54px}
+.listen:has(#speechControls:not([hidden])) .mic-disc svg{width:26px;height:26px}
+#events .empty{max-width:36ch;margin:auto;text-align:center}
+#events .event{flex:none;min-height:92px}
+#events{justify-content:space-evenly}
+.ticket .stats{flex-wrap:wrap;row-gap:8px}
+dialog{max-height:92dvh;overflow-y:auto}
+#heading{overflow-wrap:anywhere;min-width:0}
+@media(max-width:580px){
+ .stats{margin-top:67px}.ticketBody{padding:15px}.bar{height:56px}
+ .ticket,#log{margin-top:12px}.panels{margin-top:12px}
+ .ticket::before{background-image:linear-gradient(0deg,#ffedcf 0%,#ffedcfee 23%,#ffedcf22 48%,#ffedcfea 72%,#ffedcf 100%)}
+ .tools .round{width:40px;height:40px}
+ #events .event{min-height:76px}
+ #status{font-size:19px}
+ .visual{height:100px}
+ #start{width:100%}
+ #sub{font-size:13px}
+ .inputs{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:6px}
+ .inputs select{font-size:13px;padding:10px 4px}
+ .listen:has(#speechControls:not([hidden])) .visual{display:none}
+ .listen:has(#speechControls:not([hidden])) h3{margin-top:14px}
+ #speechControls small{font-size:12px}
+ .filters{flex-wrap:wrap;max-width:100%}
+ .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #clipTools{gap:12px}
+ #name{max-width:100%}
+}
+@media(max-width:360px){
+ .bar{flex-wrap:wrap;height:auto;min-height:58px}nav{height:50px}
+ .stats strong,.stats #delay{font-size:14px}
+ .inputs{grid-template-columns:1fr}
+ .route{flex-wrap:wrap}
+ #edit{padding:6px 8px}
+ #demoBadge{display:none}
 }
