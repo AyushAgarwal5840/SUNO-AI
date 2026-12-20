@@ -56,7 +56,7 @@ export async function transcribe(pcm,lang,signal){
   }finally{await rm(folder,{force:true,recursive:true,maxRetries:3});}
 }
 
-export function localEndpoint(recognize=transcribe){
+export function localEndpoint(recognize=transcribe,uploadTimeout=15000){
   let busy=false;
   return async function serve(req,res){
     const host='127.0.0.1:'+req.socket.localPort;
@@ -75,10 +75,12 @@ export function localEndpoint(recognize=transcribe){
     busy=true;
     const controller=new AbortController();
     res.once('close',()=>controller.abort());
-    req.setTimeout(15000,()=>req.destroy());
+    req.setTimeout(uploadTimeout,()=>req.destroy());
     try{
       const chunks=[];
       for await(const chunk of req)chunks.push(chunk);
+      // The socket is idle while Whisper runs. Its own process timeout bounds inference.
+      req.setTimeout(0);
       const pcm=Buffer.concat(chunks);
       if(pcm.length!==length)return send(400);
       send(200,await recognize(pcm,lang,controller.signal));
